@@ -6,6 +6,7 @@ import {
   getSpriteUrl,
   POKEMON_TYPES,
 } from '../constants';
+import type { Translations } from '../i18n';
 import type { PokemonEntry } from '../types';
 
 interface PokemonCardProps {
@@ -14,6 +15,7 @@ interface PokemonCardProps {
   shiny: boolean;
   compact?: boolean;
   theme: 'dark' | 'light';
+  t: Translations;
   onToggleCaught: (id: number) => void;
   onOpenDetail: (pokemon: PokemonEntry) => void;
 }
@@ -24,6 +26,7 @@ export const PokemonCard = React.memo(function PokemonCard({
   shiny,
   compact = false,
   theme,
+  t,
   onToggleCaught,
   onOpenDetail,
 }: PokemonCardProps) {
@@ -102,7 +105,7 @@ export const PokemonCard = React.memo(function PokemonCard({
               e.stopPropagation();
               onOpenDetail(pokemon);
             }}
-            title={`Ver detalhes de ${pokemon.name}`}
+            title={`${t.viewDetails} ${pokemon.name}`}
             className={`inline-flex h-5 w-5 items-center justify-center rounded-full transition cursor-pointer ${
               isDark
                 ? 'text-slate-500 opacity-60 hover:bg-slate-700 hover:text-white group-hover:opacity-100'
@@ -169,11 +172,11 @@ export const PokemonCard = React.memo(function PokemonCard({
       {/* Type Badges */}
       {!compact && (
         <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
-          {pokemon.types.map((t) => {
-            const meta = POKEMON_TYPES[t] ?? POKEMON_TYPES.normal;
+          {pokemon.types.map((typeKey) => {
+            const meta = POKEMON_TYPES[typeKey] ?? POKEMON_TYPES.normal;
             return (
               <span
-                key={t}
+                key={typeKey}
                 className="rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
                 style={{
                   backgroundColor: meta.bg,
@@ -181,7 +184,7 @@ export const PokemonCard = React.memo(function PokemonCard({
                   opacity: caught ? 1 : 0.65,
                 }}
               >
-                {meta.label}
+                {t.types[typeKey] ?? meta.label}
               </span>
             );
           })}

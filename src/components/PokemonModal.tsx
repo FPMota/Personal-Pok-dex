@@ -17,6 +17,7 @@ import {
   POKEMON_TYPES,
 } from '../constants';
 import { snapshot } from '../hooks/usePokedexState';
+import type { Translations } from '../i18n';
 import type { PokemonEntry } from '../types';
 
 interface PokemonModalProps {
@@ -24,6 +25,7 @@ interface PokemonModalProps {
   caughtIds: Set<number>;
   shinyIds: Set<number>;
   theme: 'dark' | 'light';
+  t: Translations;
   onClose: () => void;
   onToggleCaught: (id: number) => void;
   onToggleShiny: (id: number) => void;
@@ -44,6 +46,7 @@ export function PokemonModal({
   caughtIds,
   shinyIds,
   theme,
+  t,
   onClose,
   onToggleCaught,
   onToggleShiny,
@@ -152,7 +155,7 @@ export function PokemonModal({
             {(pokemon.isLegendary || pokemon.isMythical) && (
               <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-300 ring-1 ring-violet-500/30">
                 <Crown className="h-3 w-3" />
-                {pokemon.isMythical ? 'Mítico' : 'Lendário'}
+                {pokemon.isMythical ? t.mythical : t.legendary}
               </span>
             )}
           </div>
@@ -164,7 +167,7 @@ export function PokemonModal({
           {/* Tiny regional dex games list right below the name */}
           <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] leading-tight">
             <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>
-              Dex regional:
+              {t.regionalDex}
             </span>
             {pokemon.games.length > 0 ? (
               pokemon.games.map((gId) => {
@@ -180,21 +183,21 @@ export function PokemonModal({
               })
             ) : (
               <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>
-                apenas transferência / eventos
+                {t.transferOnly}
               </span>
             )}
           </div>
 
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            {pokemon.types.map((t) => {
-              const meta = POKEMON_TYPES[t] ?? POKEMON_TYPES.normal;
+            {pokemon.types.map((typeKey) => {
+              const meta = POKEMON_TYPES[typeKey] ?? POKEMON_TYPES.normal;
               return (
                 <span
-                  key={t}
+                  key={typeKey}
                   className="rounded-lg px-2.5 py-1 text-xs font-bold uppercase tracking-wide"
                   style={{ backgroundColor: meta.bg, color: meta.color }}
                 >
-                  {meta.label}
+                  {t.types[typeKey] ?? meta.label}
                 </span>
               );
             })}
@@ -215,7 +218,7 @@ export function PokemonModal({
             }`}
           >
             <Check className="h-3.5 w-3.5 stroke-[3]" />
-            {caught ? 'Capturado' : 'Marcar como Capturado'}
+            {caught ? t.caught : t.markCaught}
           </button>
 
           <button
@@ -230,7 +233,7 @@ export function PokemonModal({
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {shiny ? 'Shiny Registado' : 'Marcar Shiny'}
+            {shiny ? t.shinyRegistered : t.markShiny}
           </button>
 
           <a
@@ -263,7 +266,7 @@ export function PokemonModal({
                 isDark ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              Normal
+              {t.normal}
             </span>
             <img
               src={normalSrc}
@@ -286,7 +289,7 @@ export function PokemonModal({
           >
             <span className="absolute left-3 top-2.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-400">
               <Sparkles className="h-3 w-3" />
-              Shiny
+              {t.shiny}
             </span>
             <img
               src={shinySrc}
@@ -309,7 +312,7 @@ export function PokemonModal({
           >
             <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
               <GitBranch className="h-3.5 w-3.5 text-emerald-400" />
-              Linha de Evolução
+              {t.evolutionLine}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {evolutionStages.map((stage, stageIdx) => (
@@ -359,8 +362,8 @@ export function PokemonModal({
                             }}
                             title={
                               isEvoCaught
-                                ? `Desmarcar ${evo.name}`
-                                : `Marcar ${evo.name} como capturado`
+                                ? `${t.unmark} ${evo.name}`
+                                : `${t.markAsCaught}: ${evo.name}`
                             }
                             className={`absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full transition cursor-pointer ${
                               isEvoCaught
@@ -413,8 +416,8 @@ export function PokemonModal({
           }`}
         >
           <div className="mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
-            <span>Base Stats</span>
-            <span className="font-mono text-slate-300">Total: {totalStats}</span>
+            <span>{t.baseStats}</span>
+            <span className="font-mono text-slate-300">{t.total}: {totalStats}</span>
           </div>
           <div className="space-y-2">
             {STAT_META.map(({ key, label, color }) => {

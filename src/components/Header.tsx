@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { Download, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
+import { Download, Globe, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
+import { LANGUAGES, type LanguageCode, type Translations } from '../i18n';
 import type { GameDefinition } from '../types';
 import { snapshot } from '../hooks/usePokedexState';
 
@@ -11,7 +12,10 @@ interface HeaderProps {
   totalPokemonGlobal: number;
   shinyCount: number;
   theme: 'dark' | 'light';
+  language: LanguageCode;
+  t: Translations;
   onToggleTheme: () => void;
+  onLanguageChange: (lang: LanguageCode) => void;
   onExport: () => void;
   onImport: (file: File) => void;
   onReset: () => void;
@@ -25,7 +29,10 @@ export function Header({
   totalPokemonGlobal,
   shinyCount,
   theme,
+  language,
+  t,
   onToggleTheme,
+  onLanguageChange,
   onExport,
   onImport,
   onReset,
@@ -34,6 +41,10 @@ export function Header({
   const pct = totalInView > 0 ? (caughtInView / totalInView) * 100 : 0;
   const globalPct = totalPokemonGlobal > 0 ? (totalCaughtGlobal / totalPokemonGlobal) * 100 : 0;
   const isDark = theme === 'dark';
+
+  const activeRegion = activeGame.id === 'all' ? t.allRegions : activeGame.region;
+  const activeConsole = activeGame.id === 'all' ? t.allConsoles : activeGame.console;
+  const activeLabel = activeGame.id === 'all' ? t.nationalDex : activeGame.label;
 
   return (
     <header className="relative z-10 border-b border-slate-500/15 bg-transparent">
@@ -52,7 +63,10 @@ export function Header({
                   isDark ? 'text-white' : 'text-slate-900'
                 }`}
               >
-                Pokédex <span className="bg-gradient-to-r from-rose-400 to-orange-400 bg-clip-text text-transparent">Uno</span>
+                Pokédex{' '}
+                <span className="bg-gradient-to-r from-rose-400 to-orange-400 bg-clip-text text-transparent">
+                  Uno
+                </span>
               </h1>
               <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-400 ring-1 ring-rose-500/25">
                 @{snapshot.meta.owner}
@@ -63,7 +77,7 @@ export function Header({
           <div className="flex flex-wrap items-center gap-2">
             {/* Compact Shiny pill */}
             <div
-              title="Shinies registados"
+              title={t.shiniesRegistered}
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ring-1 ${
                 isDark
                   ? 'bg-amber-500/10 text-amber-300 ring-amber-500/25'
@@ -72,13 +86,13 @@ export function Header({
             >
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               <span className="font-mono">{shinyCount}</span>
-              <span className="hidden sm:inline font-medium opacity-80">shinies</span>
+              <span className="hidden sm:inline font-medium opacity-80">{t.shinies}</span>
             </div>
 
             <button
               type="button"
               onClick={onExport}
-              title="Exportar backup JSON"
+              title={t.exportBackup}
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
                 isDark
                   ? 'bg-slate-800/80 text-slate-200 hover:bg-slate-700/80 ring-1 ring-slate-700/80'
@@ -91,7 +105,7 @@ export function Header({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              title="Importar backup JSON"
+              title={t.importBackup}
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
                 isDark
                   ? 'bg-slate-800/80 text-slate-200 hover:bg-slate-700/80 ring-1 ring-slate-700/80'
@@ -115,7 +129,7 @@ export function Header({
             <button
               type="button"
               onClick={onReset}
-              title="Repor progresso inicial"
+              title={t.resetProgress}
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
                 isDark
                   ? 'bg-slate-800/80 text-slate-300 hover:bg-rose-500/20 hover:text-rose-300 ring-1 ring-slate-700/80'
@@ -128,7 +142,7 @@ export function Header({
             <button
               type="button"
               onClick={onToggleTheme}
-              title={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+              title={isDark ? t.toggleThemeLight : t.toggleThemeDark}
               className={`inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl transition cursor-pointer ${
                 isDark
                   ? 'bg-slate-800/80 text-amber-300 hover:bg-slate-700/80 ring-1 ring-slate-700/80'
@@ -137,6 +151,35 @@ export function Header({
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
+
+            {/* Language Selector (top-right) */}
+            <div
+              className={`relative inline-flex items-center rounded-xl ring-1 ${
+                isDark
+                  ? 'bg-slate-800/80 text-slate-200 ring-slate-700/80'
+                  : 'bg-white text-slate-700 ring-slate-200 shadow-sm'
+              }`}
+            >
+              <Globe className="pointer-events-none ml-2.5 h-3.5 w-3.5 text-sky-400" />
+              <select
+                value={language}
+                onChange={(e) => onLanguageChange(e.target.value as LanguageCode)}
+                aria-label="Language"
+                className={`appearance-none bg-transparent py-1.5 pl-1.5 pr-3 text-xs font-semibold outline-none cursor-pointer ${
+                  isDark ? 'text-slate-200' : 'text-slate-700'
+                }`}
+              >
+                {LANGUAGES.map((lang) => (
+                  <option
+                    key={lang.code}
+                    value={lang.code}
+                    className={isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
+                  >
+                    {lang.flag} {lang.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -156,14 +199,14 @@ export function Header({
                   <span
                     className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${activeGame.badgeBg} ${activeGame.badgeText}`}
                   >
-                    {activeGame.region}
+                    {activeRegion}
                   </span>
                   <span className={`text-[11px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {activeGame.console} · {activeGame.year}
+                    {activeConsole} · {activeGame.year}
                   </span>
                 </div>
                 <h2 className={`mt-1 text-base font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  {activeGame.label}
+                  {activeLabel}
                 </h2>
               </div>
               <div className="text-right">
@@ -196,7 +239,7 @@ export function Header({
             }`}
           >
             <div className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Progresso Nacional
+              {t.nationalProgress}
             </div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className={`font-mono text-2xl font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -207,7 +250,7 @@ export function Header({
               </span>
             </div>
             <div className="mt-1 text-xs font-medium text-sky-400">
-              {globalPct.toFixed(1)}% · faltam {totalPokemonGlobal - totalCaughtGlobal}
+              {globalPct.toFixed(1)}% · {t.missingCount} {totalPokemonGlobal - totalCaughtGlobal}
             </div>
           </div>
         </div>

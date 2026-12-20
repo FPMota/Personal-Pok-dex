@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, SearchX } from 'lucide-react';
 import { GAME_MAP } from './constants';
+import { TRANSLATIONS } from './i18n';
 import { snapshot, usePokedexState } from './hooks/usePokedexState';
 import { Header } from './components/Header';
 import { FilterBar } from './components/FilterBar';
@@ -18,7 +19,9 @@ export function App() {
     caughtIds,
     shinyIds,
     theme,
+    language,
     setTheme,
+    setLanguage,
     toggleCaught,
     toggleShiny,
     resetToSnapshot,
@@ -26,12 +29,14 @@ export function App() {
     importBackup,
   } = usePokedexState();
 
+  const t = TRANSLATIONS[language];
+
   const [search, setSearch] = useState('');
   const [gameFilter, setGameFilter] = useState<GameId>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [genFilter, setGenFilter] = useState<number | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('compact');
   const [selectedPokemon, setSelectedPokemon] = useState<PokemonEntry | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -118,16 +123,16 @@ export function App() {
   const handleImport = async (file: File) => {
     try {
       const { count } = await importBackup(file);
-      showToast(`Backup importado! ${count} Pokémon capturados.`, 'success');
+      showToast(t.toastImported(count), 'success');
     } catch {
-      showToast('Erro ao importar backup. Verifica se o ficheiro JSON é válido.', 'error');
+      showToast(t.toastImportError, 'error');
     }
   };
 
   const handleReset = () => {
-    if (window.confirm('Queres repor os dados para o progresso inicial guardado no projeto?')) {
+    if (window.confirm(t.resetConfirm)) {
       resetToSnapshot();
-      showToast('Dados repostos para o progresso inicial.', 'info');
+      showToast(t.toastReset, 'info');
     }
   };
 
@@ -153,10 +158,13 @@ export function App() {
         totalPokemonGlobal={snapshot.pokemon.length}
         shinyCount={shinyIds.size}
         theme={theme}
+        language={language}
+        t={t}
         onToggleTheme={() => setTheme(isDark ? 'light' : 'dark')}
+        onLanguageChange={setLanguage}
         onExport={() => {
           exportBackup();
-          showToast('Backup JSON exportado!', 'success');
+          showToast(t.toastExported, 'success');
         }}
         onImport={handleImport}
         onReset={handleReset}
@@ -170,6 +178,7 @@ export function App() {
         typeFilter={typeFilter}
         viewMode={viewMode}
         theme={theme}
+        t={t}
         resultCount={filteredPokemon.length}
         searchInputRef={searchInputRef}
         onSearchChange={setSearch}
@@ -192,15 +201,15 @@ export function App() {
           >
             <SearchX className="h-12 w-12 opacity-50" />
             <h3 className={`mt-4 text-base font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-              Nenhum Pokémon encontrado
+              {t.noPokemonFound}
             </h3>
-            <p className="mt-1 text-xs">Tenta ajustar a pesquisa ou limpar os filtros ativos.</p>
+            <p className="mt-1 text-xs">{t.noPokemonHint}</p>
             <button
               type="button"
               onClick={handleClearFilters}
               className="mt-4 rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-400 ring-1 ring-rose-500/30 hover:bg-rose-500/25 cursor-pointer"
             >
-              Limpar Filtros
+              {t.clearFilters}
             </button>
           </div>
         ) : (
@@ -219,6 +228,7 @@ export function App() {
                 shiny={shinyIds.has(pokemon.id)}
                 compact={viewMode === 'compact'}
                 theme={theme}
+                t={t}
                 onToggleCaught={toggleCaught}
                 onOpenDetail={setSelectedPokemon}
               />
@@ -234,31 +244,49 @@ export function App() {
             : 'border-slate-200 text-slate-500'
         }`}
       >
-        <div className="mx-auto max-w-7xl space-y-2 px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
+        <div className="mx-auto max-w-7xl space-y-2.5 px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center justify-between gap-2.5 sm:flex-row">
             <p className="inline-flex items-center gap-1.5">
               <img src="/logo.svg" alt="Pokédex Uno" className="h-4 w-4 rounded" />
               <strong className={isDark ? 'text-slate-300' : 'text-slate-700'}>Pokédex Uno</strong>
-              <span>— projeto não-oficial feito com</span>
+              <span>— {t.unofficialProject}</span>
               <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
             </p>
-            <p>
-              Créditos:{' '}
-              <a href="https://pokeapi.co/" target="_blank" rel="noreferrer" className="text-sky-400 hover:underline">
-                PokéAPI
-              </a>{' '}
-              (dados &amp; sprites) ·{' '}
-              <a href="https://pokemondb.net/" target="_blank" rel="noreferrer" className="text-amber-400 hover:underline">
-                Pokémon Database
-              </a>{' '}
-              (links) ·{' '}
-              <a href="https://lucide.dev/" target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
-                Lucide Icons
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="https://github.com/sponsors/FPMota"
+                target="_blank"
+                rel="noreferrer"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ring-1 ${
+                  isDark
+                    ? 'bg-pink-500/10 text-pink-300 ring-pink-500/25 hover:bg-pink-500/20'
+                    : 'bg-pink-50 text-pink-700 ring-pink-200 hover:bg-pink-100'
+                }`}
+              >
+                <Heart className="h-3 w-3 fill-pink-500 text-pink-500" />
+                {t.sponsor}
               </a>
-            </p>
+
+              <p>
+                {t.credits}{' '}
+                <a href="https://pokeapi.co/" target="_blank" rel="noreferrer" className="text-sky-400 hover:underline">
+                  PokéAPI
+                </a>{' '}
+                ·{' '}
+                <a href="https://pokemondb.net/" target="_blank" rel="noreferrer" className="text-amber-400 hover:underline">
+                  Pokémon Database
+                </a>{' '}
+                ·{' '}
+                <a href="https://lucide.dev/" target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+                  Lucide Icons
+                </a>
+              </p>
+            </div>
           </div>
+
           <p className={`text-[11px] leading-relaxed ${isDark ? 'text-slate-500/85' : 'text-slate-400'}`}>
-            <strong>Aviso legal:</strong> Pokédex Uno é um projeto pessoal não-oficial e sem fins lucrativos. Não é afiliado, endossado, patrocinado ou aprovado pela Nintendo, Creatures Inc., Game Freak ou The Pokémon Company. Pokémon e todos os nomes e marcas relacionados pertencem aos seus respetivos detentores.
+            <strong>{t.disclaimerTitle}</strong> {t.disclaimerBody}
           </p>
         </div>
       </footer>
@@ -269,6 +297,7 @@ export function App() {
           caughtIds={caughtIds}
           shinyIds={shinyIds}
           theme={theme}
+          t={t}
           onClose={() => setSelectedPokemon(null)}
           onToggleCaught={toggleCaught}
           onToggleShiny={toggleShiny}

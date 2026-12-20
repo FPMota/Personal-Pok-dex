@@ -1,5 +1,6 @@
 import { Grid3X3, LayoutGrid, Search, Sparkles, X } from 'lucide-react';
 import { GAMES, GENERATIONS, TYPE_LIST } from '../constants';
+import type { Translations } from '../i18n';
 import type { GameId, StatusFilter, ViewMode } from '../types';
 
 interface FilterBarProps {
@@ -10,6 +11,7 @@ interface FilterBarProps {
   typeFilter: string;
   viewMode: ViewMode;
   theme: 'dark' | 'light';
+  t: Translations;
   resultCount: number;
   searchInputRef: React.RefObject<HTMLInputElement>;
   onSearchChange: (value: string) => void;
@@ -35,6 +37,7 @@ export function FilterBar({
   typeFilter,
   viewMode,
   theme,
+  t,
   resultCount,
   searchInputRef,
   onSearchChange,
@@ -80,7 +83,7 @@ export function FilterBar({
                     : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 ring-1 ring-slate-200'
                 }`}
               >
-                {g.shortLabel}
+                {t.nationalPill}
               </button>
             );
           })}
@@ -138,7 +141,7 @@ export function FilterBar({
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Pesquisar nome, forma (ex: Hisui) ou #ID... (atalho: /)"
+              placeholder={t.searchPlaceholder}
               className={`w-full rounded-xl py-2 pl-9 pr-8 text-sm outline-none transition ring-1 ${
                 isDark
                   ? 'bg-slate-900/90 text-white placeholder:text-slate-500 ring-slate-700/80 focus:ring-rose-500/60'
@@ -150,7 +153,7 @@ export function FilterBar({
                 type="button"
                 onClick={() => onSearchChange('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 hover:text-white cursor-pointer"
-                aria-label="Limpar pesquisa"
+                aria-label={t.clearSearch}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -165,10 +168,10 @@ export function FilterBar({
           >
             {(
               [
-                { id: 'all', label: 'Todos' },
-                { id: 'caught', label: 'Capturados' },
-                { id: 'missing', label: 'Faltam' },
-                { id: 'shiny', label: 'Shiny' },
+                { id: 'all', label: t.statusAll },
+                { id: 'caught', label: t.statusCaught },
+                { id: 'missing', label: t.statusMissing },
+                { id: 'shiny', label: t.statusShiny },
               ] as const
             ).map((opt) => {
               const active = statusFilter === opt.id;
@@ -213,7 +216,7 @@ export function FilterBar({
                 : 'bg-white text-slate-700 ring-slate-200 focus:ring-sky-500/60'
             }`}
           >
-            <option value="all">Todas as Gerações</option>
+            <option value="all">{t.allGenerations}</option>
             {GENERATIONS.map((gen) => (
               <option key={gen.id} value={gen.id}>
                 {gen.label}
@@ -225,17 +228,17 @@ export function FilterBar({
           <select
             value={typeFilter}
             onChange={(e) => onTypeChange(e.target.value)}
-            aria-label="Filtrar por tipo"
+            aria-label={t.allTypes}
             className={`rounded-xl px-3 py-2 text-xs font-medium outline-none ring-1 cursor-pointer ${
               isDark
                 ? 'bg-slate-900/90 text-slate-200 ring-slate-700/80 focus:ring-sky-500/60'
                 : 'bg-white text-slate-700 ring-slate-200 focus:ring-sky-500/60'
             }`}
           >
-            <option value="all">Todos os Tipos</option>
-            {TYPE_LIST.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
+            <option value="all">{t.allTypes}</option>
+            {TYPE_LIST.map((typeItem) => (
+              <option key={typeItem.id} value={typeItem.id}>
+                {t.types[typeItem.id] ?? typeItem.label}
               </option>
             ))}
           </select>
@@ -248,8 +251,8 @@ export function FilterBar({
           >
             {(
               [
-                { id: 'compact', icon: Grid3X3, label: 'Compacta' },
-                { id: 'grid', icon: LayoutGrid, label: 'Grelha' },
+                { id: 'compact', icon: Grid3X3, label: t.viewCompact },
+                { id: 'grid', icon: LayoutGrid, label: t.viewGrid },
               ] as const
             ).map(({ id, icon: Icon, label }) => {
               const active = viewMode === id;
@@ -280,8 +283,8 @@ export function FilterBar({
         {/* Result Count & Clear Filters */}
         <div className="flex items-center justify-between text-xs">
           <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>
-            A mostrar <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{resultCount}</strong> Pokémon
-            <span className="hidden sm:inline"> · clica num cartão para marcar/desmarcar como capturado</span>
+            {t.showing} <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{resultCount}</strong> Pokémon
+            <span className="hidden sm:inline"> · {t.clickHint}</span>
           </span>
           {hasFilters && (
             <button
@@ -290,7 +293,7 @@ export function FilterBar({
               className="inline-flex items-center gap-1 font-medium text-rose-400 hover:text-rose-300 cursor-pointer"
             >
               <X className="h-3 w-3" />
-              Limpar filtros
+              {t.clearFilters}
             </button>
           )}
         </div>

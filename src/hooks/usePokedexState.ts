@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import snapshotData from '../data/pokedexSnapshot.json';
+import type { LanguageCode } from '../i18n';
 import type { PokedexSnapshot, UserBackup } from '../types';
 
 export const snapshot = snapshotData as PokedexSnapshot;
@@ -9,7 +10,10 @@ const STORAGE_KEYS = {
   shiny: 'fmota_pokedex_shiny_v2',
   notes: 'fmota_pokedex_notes_v2',
   theme: 'fmota_pokedex_theme_v1',
+  lang: 'fmota_pokedex_lang_v1',
 };
+
+const VALID_LANGS: LanguageCode[] = ['pt-PT', 'pt-BR', 'en', 'es', 'fr', 'de', 'it'];
 
 function readJsonSet(key: string, fallback: number[]): Set<number> {
   try {
@@ -55,6 +59,24 @@ export function usePokedexState() {
       return 'dark';
     }
   });
+  const [language, setLanguage] = useState<LanguageCode>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.lang) as LanguageCode | null;
+      if (saved && VALID_LANGS.includes(saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 'pt-PT';
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem(STORAGE_KEYS.lang, language);
+    } catch {
+      // ignore
+    }
+  }, [language]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -181,7 +203,9 @@ export function usePokedexState() {
     shinyIds,
     notes,
     theme,
+    language,
     setTheme,
+    setLanguage,
     toggleCaught,
     toggleShiny,
     updateNote,
