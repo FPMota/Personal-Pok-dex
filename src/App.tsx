@@ -17,12 +17,10 @@ export function App() {
   const {
     caughtIds,
     shinyIds,
-    notes,
     theme,
     setTheme,
     toggleCaught,
     toggleShiny,
-    updateNote,
     resetToSnapshot,
     exportBackup,
     importBackup,
@@ -219,7 +217,6 @@ export function App() {
                 pokemon={pokemon}
                 caught={caughtIds.has(pokemon.id)}
                 shiny={shinyIds.has(pokemon.id)}
-                hasNote={Boolean(notes[pokemon.id])}
                 compact={viewMode === 'compact'}
                 theme={theme}
                 onToggleCaught={toggleCaught}
@@ -255,14 +252,13 @@ export function App() {
       {selectedPokemon && (
         <PokemonModal
           pokemon={selectedPokemon}
-          caught={caughtIds.has(selectedPokemon.id)}
-          shiny={shinyIds.has(selectedPokemon.id)}
-          note={notes[selectedPokemon.id] ?? ''}
+          caughtIds={caughtIds}
+          shinyIds={shinyIds}
           theme={theme}
           onClose={() => setSelectedPokemon(null)}
           onToggleCaught={toggleCaught}
           onToggleShiny={toggleShiny}
-          onSaveNote={updateNote}
+          onSelectPokemon={setSelectedPokemon}
         />
       )}
 

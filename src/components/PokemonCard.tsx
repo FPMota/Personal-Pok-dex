@@ -12,7 +12,6 @@ interface PokemonCardProps {
   pokemon: PokemonEntry;
   caught: boolean;
   shiny: boolean;
-  hasNote: boolean;
   compact?: boolean;
   theme: 'dark' | 'light';
   onToggleCaught: (id: number) => void;
@@ -23,19 +22,18 @@ export const PokemonCard = React.memo(function PokemonCard({
   pokemon,
   caught,
   shiny,
-  hasNote,
   compact = false,
   theme,
   onToggleCaught,
   onOpenDetail,
 }: PokemonCardProps) {
-  const [imgSrc, setImgSrc] = useState(() => getSpriteUrl(pokemon.id, shiny));
-  const [prevKey, setPrevKey] = useState(`${pokemon.id}-${shiny}`);
-  const currentKey = `${pokemon.id}-${shiny}`;
+  // Always keep the original (normal) sprite on the card, even when shiny is marked
+  const [imgSrc, setImgSrc] = useState(() => getSpriteUrl(pokemon.id, false));
+  const [prevId, setPrevId] = useState(pokemon.id);
 
-  if (prevKey !== currentKey) {
-    setPrevKey(currentKey);
-    setImgSrc(getSpriteUrl(pokemon.id, shiny));
+  if (prevId !== pokemon.id) {
+    setPrevId(pokemon.id);
+    setImgSrc(getSpriteUrl(pokemon.id, false));
   }
 
   const isDark = theme === 'dark';
@@ -98,12 +96,6 @@ export const PokemonCard = React.memo(function PokemonCard({
               <Sparkles className="h-2.5 w-2.5" />
             </span>
           )}
-          {hasNote && !compact && (
-            <span
-              title="Tem nota pessoal"
-              className="h-2 w-2 rounded-full bg-sky-400"
-            />
-          )}
           <button
             type="button"
             onClick={(e) => {
@@ -134,7 +126,7 @@ export const PokemonCard = React.memo(function PokemonCard({
           loading="lazy"
           decoding="async"
           onError={() => {
-            const fallback = getFallbackSpriteUrl(pokemon.id, shiny);
+            const fallback = getFallbackSpriteUrl(pokemon.id, false);
             if (imgSrc !== fallback) setImgSrc(fallback);
           }}
           className={`h-full w-full object-contain transition-all duration-200 group-hover:scale-110 ${

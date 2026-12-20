@@ -34,6 +34,8 @@ export interface PokemonStats {
 export interface PokemonEntry {
   id: number;
   nationalId: number;
+  speciesSlug: string;
+  evolutionChainId: number | null;
   name: string;
   slug: string;
   form: string | null;
@@ -56,6 +58,7 @@ export interface PokedexSnapshot {
   meta: SnapshotMeta;
   initialCaughtIds: number[];
   gameDexes: Record<Exclude<GameId, 'all'>, number[]>;
+  evolutionChains: Record<string, number[][]>;
   pokemon: PokemonEntry[];
 }
 

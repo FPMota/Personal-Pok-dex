@@ -101,6 +101,7 @@ async function fetchPokeApiGraphQL() {
         id
         name
         generation_id
+        evolution_chain_id
         is_legendary
         is_mythical
         pokemons(order_by: { id: asc }) {
@@ -118,6 +119,13 @@ async function fetchPokeApiGraphQL() {
               name
             }
           }
+        }
+      }
+      evolutionChains: evolutionchain(order_by: { id: asc }) {
+        id
+        pokemonspecies(order_by: { order: asc }) {
+          id
+          evolves_from_species_id
         }
       }
       dexes: pokedex(where: { id: { _in: $dexIds } }) {
@@ -244,6 +252,8 @@ async function main() {
     const baseEntry = {
       id: defaultMon.id,
       nationalId: s.id,
+      speciesSlug: s.name,
+      evolutionChainId: s.evolution_chain_id ?? null,
       name: baseName,
       slug: defaultMon.name,
       form: null,
@@ -284,6 +294,8 @@ async function main() {
       const formEntry = {
         id: rMon.id,
         nationalId: s.id,
+        speciesSlug: s.name,
+        evolutionChainId: s.evolution_chain_id ?? null,
         name: `${baseName} (${label})`,
         slug: rMon.name,
         form: region,
@@ -320,6 +332,47 @@ async function main() {
     expandedGameDexes[gameId] = out;
   }
 
+  // Build evolution stages per chain (e.g. [[1], [2], [3]] or [[133], [134, 135, ...]])
+  const evolutionChains = {};
+  for (const chain of apiData.evolutionChains ?? []) {
+    const members = chain.pokemonspecies ?? [];
+    if (members.length <= 1) continue;
+
+    const childrenByParent = new Map();
+    const memberIds = new Set(members.map((m) => m.id));
+    const roots = [];
+
+    for (const m of members) {
+      if (m.evolves_from_species_id == null || !memberIds.has(m.evolves_from_species_id)) {
+        roots.push(m.id);
+      } else {
+        const list = childrenByParent.get(m.evolves_from_species_id) ?? [];
+        list.push(m.id);
+        childrenByParent.set(m.evolves_from_species_id, list);
+      }
+    }
+
+    const stages = [];
+    let current = roots;
+    const visited = new Set();
+    while (current.length > 0) {
+      const uniqueLevel = current.filter((id) => !visited.has(id));
+      if (uniqueLevel.length === 0) break;
+      uniqueLevel.forEach((id) => visited.add(id));
+      stages.push(uniqueLevel);
+      const next = [];
+      for (const id of uniqueLevel) {
+        const kids = childrenByParent.get(id) ?? [];
+        next.push(...kids);
+      }
+      current = next;
+    }
+
+    if (stages.length > 1) {
+      evolutionChains[chain.id] = stages;
+    }
+  }
+
   const regionalCount = pokemonList.filter((p) => p.form !== null).length;
   const snapshot = {
     meta: {
@@ -329,6 +382,7 @@ async function main() {
     },
     initialCaughtIds: Array.from(nextCaughtIds).sort((a, b) => a - b),
     gameDexes: expandedGameDexes,
+    evolutionChains,
     pokemon: pokemonList,
   };
 
