@@ -1,0 +1,256 @@
+import { Box, Grid3X3, LayoutGrid, Search, Sparkles, X } from 'lucide-react';
+import { GAMES, GENERATIONS, TYPE_LIST } from '../constants';
+import type { GameId, StatusFilter, ViewMode } from '../types';
+
+interface FilterBarProps {
+  search: string;
+  gameFilter: GameId;
+  statusFilter: StatusFilter;
+  genFilter: number | 'all';
+  typeFilter: string;
+  viewMode: ViewMode;
+  theme: 'dark' | 'light';
+  resultCount: number;
+  searchInputRef: React.RefObject<HTMLInputElement>;
+  onSearchChange: (value: string) => void;
+  onGameChange: (game: GameId) => void;
+  onStatusChange: (status: StatusFilter) => void;
+  onGenChange: (gen: number | 'all') => void;
+  onTypeChange: (type: string) => void;
+  onViewModeChange: (mode: ViewMode) => void;
+  onClearFilters: () => void;
+}
+
+export function FilterBar({
+  search,
+  gameFilter,
+  statusFilter,
+  genFilter,
+  typeFilter,
+  viewMode,
+  theme,
+  resultCount,
+  searchInputRef,
+  onSearchChange,
+  onGameChange,
+  onStatusChange,
+  onGenChange,
+  onTypeChange,
+  onViewModeChange,
+  onClearFilters,
+}: FilterBarProps) {
+  const isDark = theme === 'dark';
+  const hasFilters =
+    search !== '' ||
+    gameFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    genFilter !== 'all' ||
+    typeFilter !== 'all';
+
+  return (
+    <section
+      className={`sticky top-0 z-20 border-b backdrop-blur-xl transition-colors ${
+        isDark
+          ? 'border-slate-700/50 bg-[#080c18]/85'
+          : 'border-slate-200/80 bg-slate-50/85'
+      }`}
+    >
+      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8 space-y-3">
+        {/* Game Filter Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {GAMES.map((g) => {
+            const active = gameFilter === g.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => onGameChange(g.id)}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? `bg-gradient-to-r ${g.accent} text-white shadow-sm shadow-black/20`
+                    : isDark
+                    ? 'bg-slate-800/75 text-slate-300 hover:bg-slate-700/80 hover:text-white ring-1 ring-slate-700/60'
+                    : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 ring-1 ring-slate-200'
+                }`}
+              >
+                {g.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Controls Row */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Search Input */}
+          <div className="relative min-w-[200px] flex-1">
+            <Search
+              className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${
+                isDark ? 'text-slate-400' : 'text-slate-500'
+              }`}
+            />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Pesquisar nome ou #ID... (atalho: /)"
+              className={`w-full rounded-xl py-2 pl-9 pr-8 text-sm outline-none transition ring-1 ${
+                isDark
+                  ? 'bg-slate-900/90 text-white placeholder:text-slate-500 ring-slate-700/80 focus:ring-rose-500/60'
+                  : 'bg-white text-slate-900 placeholder:text-slate-400 ring-slate-200 focus:ring-rose-500/60'
+              }`}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Limpar pesquisa"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Status Segmented Control */}
+          <div
+            className={`inline-flex rounded-xl p-1 ring-1 ${
+              isDark ? 'bg-slate-900/90 ring-slate-700/80' : 'bg-white ring-slate-200'
+            }`}
+          >
+            {(
+              [
+                { id: 'all', label: 'Todos' },
+                { id: 'caught', label: 'Capturados' },
+                { id: 'missing', label: 'Faltam' },
+                { id: 'shiny', label: 'Shiny' },
+              ] as const
+            ).map((opt) => {
+              const active = statusFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onStatusChange(opt.id)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? opt.id === 'caught'
+                        ? 'bg-emerald-500/20 text-emerald-400'
+                        : opt.id === 'missing'
+                        ? 'bg-rose-500/20 text-rose-400'
+                        : opt.id === 'shiny'
+                        ? 'bg-amber-500/20 text-amber-400'
+                        : isDark
+                        ? 'bg-slate-700 text-white'
+                        : 'bg-slate-900 text-white'
+                      : isDark
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.id === 'shiny' && <Sparkles className="h-3 w-3" />}
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Generation Select */}
+          <select
+            value={genFilter}
+            onChange={(e) =>
+              onGenChange(e.target.value === 'all' ? 'all' : Number(e.target.value))
+            }
+            aria-label="Filtrar por geração"
+            className={`rounded-xl px-3 py-2 text-xs font-medium outline-none ring-1 cursor-pointer ${
+              isDark
+                ? 'bg-slate-900/90 text-slate-200 ring-slate-700/80 focus:ring-sky-500/60'
+                : 'bg-white text-slate-700 ring-slate-200 focus:ring-sky-500/60'
+            }`}
+          >
+            <option value="all">Todas as Gerações</option>
+            {GENERATIONS.map((gen) => (
+              <option key={gen.id} value={gen.id}>
+                {gen.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Type Select */}
+          <select
+            value={typeFilter}
+            onChange={(e) => onTypeChange(e.target.value)}
+            aria-label="Filtrar por tipo"
+            className={`rounded-xl px-3 py-2 text-xs font-medium outline-none ring-1 cursor-pointer ${
+              isDark
+                ? 'bg-slate-900/90 text-slate-200 ring-slate-700/80 focus:ring-sky-500/60'
+                : 'bg-white text-slate-700 ring-slate-200 focus:ring-sky-500/60'
+            }`}
+          >
+            <option value="all">Todos os Tipos</option>
+            {TYPE_LIST.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+
+          {/* View Mode Switcher */}
+          <div
+            className={`inline-flex rounded-xl p-1 ring-1 ${
+              isDark ? 'bg-slate-900/90 ring-slate-700/80' : 'bg-white ring-slate-200'
+            }`}
+          >
+            {(
+              [
+                { id: 'grid', icon: LayoutGrid, label: 'Grelha' },
+                { id: 'box', icon: Box, label: 'Boxes' },
+                { id: 'compact', icon: Grid3X3, label: 'Compacta' },
+              ] as const
+            ).map(({ id, icon: Icon, label }) => {
+              const active = viewMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  title={label}
+                  onClick={() => onViewModeChange(id)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${
+                    active
+                      ? isDark
+                        ? 'bg-slate-700 text-white'
+                        : 'bg-slate-900 text-white'
+                      : isDark
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Result Count & Clear Filters */}
+        <div className="flex items-center justify-between text-xs">
+          <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+            A mostrar <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{resultCount}</strong> Pokémon
+            <span className="hidden sm:inline"> · clica num cartão para marcar/desmarcar como capturado</span>
+          </span>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={onClearFilters}
+              className="inline-flex items-center gap-1 font-medium text-rose-400 hover:text-rose-300 cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+              Limpar filtros
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

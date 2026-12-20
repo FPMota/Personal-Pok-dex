@@ -1,0 +1,165 @@
+import type { GameDefinition, GameId } from './types';
+
+export const GAMES: GameDefinition[] = [
+  {
+    id: 'all',
+    shortLabel: 'Nacional',
+    label: 'National Dex (Completa)',
+    region: 'Todas as Regiões',
+    year: '1996–2025',
+    console: 'Todas',
+    accent: 'from-rose-500 to-orange-500',
+    badgeBg: 'bg-rose-500/15',
+    badgeText: 'text-rose-400',
+  },
+  {
+    id: 'xy',
+    shortLabel: 'X & Y',
+    label: 'Pokémon X & Y',
+    region: 'Kalos',
+    year: '2013',
+    console: '3DS',
+    accent: 'from-sky-500 to-rose-500',
+    badgeBg: 'bg-sky-500/15',
+    badgeText: 'text-sky-400',
+  },
+  {
+    id: 'oras',
+    shortLabel: 'OR & AS',
+    label: 'Omega Ruby & Alpha Sapphire',
+    region: 'Hoenn',
+    year: '2014',
+    console: '3DS',
+    accent: 'from-red-500 to-blue-500',
+    badgeBg: 'bg-red-500/15',
+    badgeText: 'text-red-400',
+  },
+  {
+    id: 'sm',
+    shortLabel: 'Sun & Moon',
+    label: 'Pokémon Sun & Moon',
+    region: 'Alola',
+    year: '2016',
+    console: '3DS',
+    accent: 'from-amber-400 to-indigo-500',
+    badgeBg: 'bg-amber-500/15',
+    badgeText: 'text-amber-400',
+  },
+  {
+    id: 'usum',
+    shortLabel: 'US & UM',
+    label: 'Ultra Sun & Ultra Moon',
+    region: 'Alola (USUM)',
+    year: '2017',
+    console: '3DS',
+    accent: 'from-orange-500 to-violet-500',
+    badgeBg: 'bg-orange-500/15',
+    badgeText: 'text-orange-400',
+  },
+  {
+    id: 'lgpe',
+    shortLabel: "Let's Go",
+    label: "Let's Go, Pikachu! & Eevee!",
+    region: 'Kanto',
+    year: '2018',
+    console: 'Switch',
+    accent: 'from-yellow-400 to-amber-600',
+    badgeBg: 'bg-yellow-500/15',
+    badgeText: 'text-yellow-400',
+  },
+  {
+    id: 'swsh',
+    shortLabel: 'Sw & Sh',
+    label: 'Sword & Shield (+ DLC)',
+    region: 'Galar',
+    year: '2019',
+    console: 'Switch',
+    accent: 'from-cyan-400 to-pink-500',
+    badgeBg: 'bg-cyan-500/15',
+    badgeText: 'text-cyan-400',
+  },
+  {
+    id: 'bdsp',
+    shortLabel: 'BD & SP',
+    label: 'Brilliant Diamond & Shining Pearl',
+    region: 'Sinnoh',
+    year: '2021',
+    console: 'Switch',
+    accent: 'from-blue-400 to-fuchsia-400',
+    badgeBg: 'bg-blue-500/15',
+    badgeText: 'text-blue-400',
+  },
+  {
+    id: 'pla',
+    shortLabel: 'Legends: Arceus',
+    label: 'Pokémon Legends: Arceus',
+    region: 'Hisui',
+    year: '2022',
+    console: 'Switch',
+    accent: 'from-emerald-400 to-teal-500',
+    badgeBg: 'bg-emerald-500/15',
+    badgeText: 'text-emerald-400',
+  },
+];
+
+export const GAME_MAP: Record<GameId, GameDefinition> = Object.fromEntries(
+  GAMES.map((g) => [g.id, g])
+) as Record<GameId, GameDefinition>;
+
+export const GENERATIONS = [
+  { id: 1, label: 'Gen I — Kanto' },
+  { id: 2, label: 'Gen II — Johto' },
+  { id: 3, label: 'Gen III — Hoenn' },
+  { id: 4, label: 'Gen IV — Sinnoh' },
+  { id: 5, label: 'Gen V — Unova' },
+  { id: 6, label: 'Gen VI — Kalos' },
+  { id: 7, label: 'Gen VII — Alola' },
+  { id: 8, label: 'Gen VIII — Galar / Hisui' },
+  { id: 9, label: 'Gen IX — Paldea' },
+];
+
+export interface TypeMeta {
+  label: string;
+  color: string;
+  bg: string;
+}
+
+export const POKEMON_TYPES: Record<string, TypeMeta> = {
+  normal: { label: 'Normal', color: '#A8A77A', bg: 'rgba(168, 167, 122, 0.2)' },
+  fire: { label: 'Fogo', color: '#EE8130', bg: 'rgba(238, 129, 48, 0.2)' },
+  water: { label: 'Água', color: '#6390F0', bg: 'rgba(99, 144, 240, 0.2)' },
+  electric: { label: 'Elétrico', color: '#F7D02C', bg: 'rgba(247, 208, 44, 0.2)' },
+  grass: { label: 'Planta', color: '#7AC74C', bg: 'rgba(122, 199, 76, 0.2)' },
+  ice: { label: 'Gelo', color: '#96D9D6', bg: 'rgba(150, 217, 214, 0.2)' },
+  fighting: { label: 'Lutador', color: '#C22E28', bg: 'rgba(194, 46, 40, 0.2)' },
+  poison: { label: 'Veneno', color: '#A33EA1', bg: 'rgba(163, 62, 161, 0.2)' },
+  ground: { label: 'Terra', color: '#E2BF65', bg: 'rgba(226, 191, 101, 0.2)' },
+  flying: { label: 'Voador', color: '#A98FF3', bg: 'rgba(169, 143, 243, 0.2)' },
+  psychic: { label: 'Psíquico', color: '#F95587', bg: 'rgba(249, 85, 135, 0.2)' },
+  bug: { label: 'Inseto', color: '#A6B91A', bg: 'rgba(166, 185, 26, 0.2)' },
+  rock: { label: 'Pedra', color: '#B6A136', bg: 'rgba(182, 161, 54, 0.2)' },
+  ghost: { label: 'Fantasma', color: '#735797', bg: 'rgba(115, 87, 151, 0.2)' },
+  dragon: { label: 'Dragão', color: '#6F35FC', bg: 'rgba(111, 53, 252, 0.2)' },
+  dark: { label: 'Sombrio', color: '#705746', bg: 'rgba(112, 87, 70, 0.24)' },
+  steel: { label: 'Aço', color: '#B7B7CE', bg: 'rgba(183, 183, 206, 0.2)' },
+  fairy: { label: 'Fada', color: '#D685AD', bg: 'rgba(214, 133, 173, 0.2)' },
+};
+
+export const TYPE_LIST = Object.entries(POKEMON_TYPES).map(([id, meta]) => ({
+  id,
+  ...meta,
+}));
+
+export function getSpriteUrl(id: number, shiny = false): string {
+  const folder = shiny ? 'home/shiny' : 'home';
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/${folder}/${id}.png`;
+}
+
+export function getFallbackSpriteUrl(id: number, shiny = false): string {
+  const folder = shiny ? 'shiny/' : '';
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${folder}${id}.png`;
+}
+
+export function formatDexNumber(id: number): string {
+  return `#${String(id).padStart(4, '0')}`;
+}

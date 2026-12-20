@@ -1,0 +1,297 @@
+import { useEffect, useState } from 'react';
+import {
+  Check,
+  Crown,
+  ExternalLink,
+  Gamepad2,
+  NotebookPen,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import {
+  formatDexNumber,
+  GAME_MAP,
+  GENERATIONS,
+  getFallbackSpriteUrl,
+  getSpriteUrl,
+  POKEMON_TYPES,
+} from '../constants';
+import type { PokemonEntry } from '../types';
+
+interface PokemonModalProps {
+  pokemon: PokemonEntry;
+  caught: boolean;
+  shiny: boolean;
+  note: string;
+  theme: 'dark' | 'light';
+  onClose: () => void;
+  onToggleCaught: (id: number) => void;
+  onToggleShiny: (id: number) => void;
+  onSaveNote: (id: number, text: string) => void;
+}
+
+const STAT_META = [
+  { key: 'hp', label: 'HP', color: '#22c55e' },
+  { key: 'atk', label: 'ATK', color: '#f97316' },
+  { key: 'def', label: 'DEF', color: '#eab308' },
+  { key: 'spa', label: 'SP.A', color: '#38bdf8' },
+  { key: 'spd', label: 'SP.D', color: '#a855f7' },
+  { key: 'spe', label: 'VEL', color: '#f43f5e' },
+] as const;
+
+export function PokemonModal({
+  pokemon,
+  caught,
+  shiny,
+  note,
+  theme,
+  onClose,
+  onToggleCaught,
+  onToggleShiny,
+  onSaveNote,
+}: PokemonModalProps) {
+  const [imgSrc, setImgSrc] = useState(() => getSpriteUrl(pokemon.id, shiny));
+  const [draftNote, setDraftNote] = useState(note);
+
+  useEffect(() => {
+    setImgSrc(getSpriteUrl(pokemon.id, shiny));
+  }, [pokemon.id, shiny]);
+
+  useEffect(() => {
+    setDraftNote(note);
+  }, [note, pokemon.id]);
+
+  const isDark = theme === 'dark';
+  const primaryType = POKEMON_TYPES[pokemon.types[0]] ?? POKEMON_TYPES.normal;
+  const genLabel = GENERATIONS.find((g) => g.id === pokemon.generation)?.label ?? `Gen ${pokemon.generation}`;
+  const totalStats =
+    pokemon.stats.hp +
+    pokemon.stats.atk +
+    pokemon.stats.def +
+    pokemon.stats.spa +
+    pokemon.stats.spd +
+    pokemon.stats.spe;
+
+  const bulbapediaName = encodeURIComponent(pokemon.name.replace(/ /g, '_'));
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className={`animate-modal-in relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-5 sm:p-6 ring-1 shadow-2xl ${
+          isDark
+            ? 'bg-[#0d1326] text-slate-100 ring-slate-700/80'
+            : 'bg-white text-slate-900 ring-slate-200'
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar detalhes"
+          className={`absolute right-4 top-4 rounded-xl p-2 transition cursor-pointer ${
+            isDark
+              ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`}
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        {/* Top Hero */}
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+          <div
+            className="relative flex h-40 w-40 shrink-0 items-center justify-center rounded-3xl p-3 ring-1 ring-white/10"
+            style={{
+              background: `radial-gradient(circle at 50% 45%, ${primaryType.color}38, transparent 72%)`,
+            }}
+          >
+            <img
+              src={imgSrc}
+              alt={pokemon.name}
+              onError={() => {
+                const fallback = getFallbackSpriteUrl(pokemon.id, shiny);
+                if (imgSrc !== fallback) setImgSrc(fallback);
+              }}
+              className="h-full w-full object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+            />
+            {shiny && (
+              <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 ring-1 ring-amber-400/40">
+                <Sparkles className="h-2.5 w-2.5" />
+                Shiny
+              </span>
+            )}
+          </div>
+
+          <div className="flex-1 text-center sm:text-left pr-0 sm:pr-8">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <span className="font-mono text-sm font-bold text-slate-400">
+                {formatDexNumber(pokemon.id)}
+              </span>
+              <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                · {genLabel}
+              </span>
+              {(pokemon.isLegendary || pokemon.isMythical) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-300 ring-1 ring-violet-500/30">
+                  <Crown className="h-3 w-3" />
+                  {pokemon.isMythical ? 'Mítico' : 'Lendário'}
+                </span>
+              )}
+            </div>
+
+            <h2 className="mt-1 text-3xl font-extrabold tracking-tight">
+              {pokemon.name}
+            </h2>
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
+              {pokemon.types.map((t) => {
+                const meta = POKEMON_TYPES[t] ?? POKEMON_TYPES.normal;
+                return (
+                  <span
+                    key={t}
+                    className="rounded-lg px-2.5 py-1 text-xs font-bold uppercase tracking-wide"
+                    style={{ backgroundColor: meta.bg, color: meta.color }}
+                  >
+                    {meta.label}
+                  </span>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <button
+                type="button"
+                onClick={() => onToggleCaught(pokemon.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                  caught
+                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 hover:bg-emerald-400'
+                    : isDark
+                    ? 'bg-slate-800 text-slate-200 ring-1 ring-slate-700 hover:bg-emerald-500/20 hover:text-emerald-300'
+                    : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 hover:bg-emerald-50 hover:text-emerald-700'
+                }`}
+              >
+                <Check className="h-3.5 w-3.5 stroke-[3]" />
+                {caught ? 'Capturado' : 'Marcar como Capturado'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleShiny(pokemon.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  shiny
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/25 hover:bg-amber-400'
+                    : isDark
+                    ? 'bg-slate-800 text-amber-300 ring-1 ring-slate-700 hover:bg-amber-500/20'
+                    : 'bg-slate-100 text-amber-700 ring-1 ring-slate-200 hover:bg-amber-50'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {shiny ? 'Shiny Registado' : 'Marcar Shiny'}
+              </button>
+
+              <a
+                href={`https://bulbapedia.bulbagarden.net/wiki/${bulbapediaName}_(Pok%C3%A9mon)`}
+                target="_blank"
+                rel="noreferrer"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ring-1 transition ${
+                  isDark
+                    ? 'bg-slate-800/80 text-slate-300 ring-slate-700 hover:text-white'
+                    : 'bg-slate-100 text-slate-600 ring-slate-200 hover:text-slate-900'
+                }`}
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Bulbapedia
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Games Available */}
+        <div className={`mt-6 rounded-2xl p-4 ring-1 ${isDark ? 'bg-slate-900/70 ring-slate-800' : 'bg-slate-50 ring-slate-200'}`}>
+          <div className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+            <Gamepad2 className="h-3.5 w-3.5 text-sky-400" />
+            Presente na Pokédex Regional destes Jogos (X &amp; Y → PLA)
+          </div>
+          {pokemon.games.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {pokemon.games.map((gId) => {
+                const g = GAME_MAP[gId];
+                return (
+                  <span
+                    key={gId}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${g.badgeBg} ${g.badgeText}`}
+                  >
+                    {g.shortLabel} <span className="opacity-70">({g.region})</span>
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Não aparece nas Pokédex regionais de X &amp; Y até Legends: Arceus (apenas disponível por transferência/eventos ou jogos da Gen IX).
+            </p>
+          )}
+        </div>
+
+        {/* Base Stats */}
+        <div className={`mt-4 rounded-2xl p-4 ring-1 ${isDark ? 'bg-slate-900/70 ring-slate-800' : 'bg-slate-50 ring-slate-200'}`}>
+          <div className="mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span>Base Stats</span>
+            <span className="font-mono text-slate-300">Total: {totalStats}</span>
+          </div>
+          <div className="space-y-2">
+            {STAT_META.map(({ key, label, color }) => {
+              const value = pokemon.stats[key];
+              const width = Math.min(100, (value / 200) * 100);
+              return (
+                <div key={key} className="grid grid-cols-[44px_38px_1fr] items-center gap-2 text-xs">
+                  <span className="font-mono font-semibold text-slate-400">{label}</span>
+                  <span className="font-mono font-bold text-right">{value}</span>
+                  <div className={`h-2 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{ width: `${width}%`, backgroundColor: color }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Personal Notes */}
+        <div className={`mt-4 rounded-2xl p-4 ring-1 ${isDark ? 'bg-slate-900/70 ring-slate-800' : 'bg-slate-50 ring-slate-200'}`}>
+          <label
+            htmlFor={`note-${pokemon.id}`}
+            className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400"
+          >
+            <NotebookPen className="h-3.5 w-3.5 text-emerald-400" />
+            Notas Pessoais
+          </label>
+          <textarea
+            id={`note-${pokemon.id}`}
+            rows={2}
+            value={draftNote}
+            onChange={(e) => {
+              setDraftNote(e.target.value);
+              onSaveNote(pokemon.id, e.target.value);
+            }}
+            placeholder="Ex: Apanhado em Pokémon Y (Route 2) ou falta evoluir no Legends: Arceus..."
+            className={`w-full resize-none rounded-xl p-2.5 text-xs outline-none ring-1 transition ${
+              isDark
+                ? 'bg-slate-950/70 text-slate-100 placeholder:text-slate-500 ring-slate-700 focus:ring-emerald-500/60'
+                : 'bg-white text-slate-800 placeholder:text-slate-400 ring-slate-200 focus:ring-emerald-500/60'
+            }`}
+          />
+          <p className="mt-1.5 text-[10px] text-slate-500">
+            Guardado automaticamente no navegador (localStorage). Usa Exportar Backup JSON para salvaguardar.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
