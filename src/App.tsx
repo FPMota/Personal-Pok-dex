@@ -254,20 +254,6 @@ export function App() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="https://github.com/sponsors/FPMota"
-                target="_blank"
-                rel="noreferrer"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ring-1 ${
-                  isDark
-                    ? 'bg-pink-500/10 text-pink-300 ring-pink-500/25 hover:bg-pink-500/20'
-                    : 'bg-pink-50 text-pink-700 ring-pink-200 hover:bg-pink-100'
-                }`}
-              >
-                <Heart className="h-3 w-3 fill-pink-500 text-pink-500" />
-                {t.sponsor}
-              </a>
-
               <p>
                 {t.credits}{' '}
                 <a href="https://pokeapi.co/" target="_blank" rel="noreferrer" className="text-sky-400 hover:underline">

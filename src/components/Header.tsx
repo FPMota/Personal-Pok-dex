@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Download, Globe, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
+import { Download, Globe, Heart, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
 import { LANGUAGES, type LanguageCode, type Translations } from '../i18n';
 import type { GameDefinition } from '../types';
 import { snapshot } from '../hooks/usePokedexState';
@@ -75,6 +75,20 @@ export function Header({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="https://github.com/sponsors/FPMota"
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition ring-1 ${
+                isDark
+                  ? 'bg-pink-500/10 text-pink-300 ring-pink-500/25 hover:bg-pink-500/20'
+                  : 'bg-pink-50 text-pink-700 ring-pink-200 hover:bg-pink-100'
+              }`}
+            >
+              <Heart className="h-3.5 w-3.5 fill-pink-500 text-pink-500" />
+              {t.sponsor}
+            </a>
+
             {/* Compact Shiny pill */}
             <div
               title={t.shiniesRegistered}
