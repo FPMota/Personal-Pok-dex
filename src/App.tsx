@@ -5,9 +5,7 @@ import { snapshot, usePokedexState } from './hooks/usePokedexState';
 import { Header } from './components/Header';
 import { FilterBar } from './components/FilterBar';
 import { PokemonCard } from './components/PokemonCard';
-import { BoxView } from './components/BoxView';
 import { PokemonModal } from './components/PokemonModal';
-import { DocsModal } from './components/DocsModal';
 import type { GameId, PokemonEntry, StatusFilter, ViewMode } from './types';
 
 interface ToastState {
@@ -21,16 +19,13 @@ export function App() {
     shinyIds,
     notes,
     theme,
-    syncing,
     setTheme,
     toggleCaught,
     toggleShiny,
-    setBulkCaught,
     updateNote,
     resetToSnapshot,
     exportBackup,
     importBackup,
-    syncFromPokedexTracker,
   } = usePokedexState();
 
   const [search, setSearch] = useState('');
@@ -40,7 +35,6 @@ export function App() {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [selectedPokemon, setSelectedPokemon] = useState<PokemonEntry | null>(null);
-  const [docsOpen, setDocsOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -52,12 +46,11 @@ export function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
   };
 
-  // Keyboard shortcuts: "/" focuses search, "Escape" closes modals
+  // Keyboard shortcuts: "/" focuses search, "Escape" closes modal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedPokemon(null);
-        setDocsOpen(false);
         return;
       }
       if (
@@ -80,7 +73,7 @@ export function App() {
     []
   );
 
-  // List of Pokémon for the currently selected game (in regional order if a specific game is selected)
+  // List of Pokémon (including regional forms) for the currently selected game
   const activeGamePokemon = useMemo(() => {
     if (gameFilter === 'all') return snapshot.pokemon;
     const ids = snapshot.gameDexes[gameFilter] ?? [];
@@ -110,8 +103,11 @@ export function App() {
       if (genFilter !== 'all' && p.generation !== genFilter) return false;
       if (typeFilter !== 'all' && !p.types.includes(typeFilter)) return false;
       if (q) {
-        const matchesName = p.name.toLowerCase().includes(q) || p.slug.includes(q);
-        const matchesId = String(p.id).includes(q);
+        const matchesName =
+          p.name.toLowerCase().includes(q) ||
+          p.slug.includes(q) ||
+          (p.formLabel?.toLowerCase().includes(q) ?? false);
+        const matchesId = String(p.nationalId).includes(q);
         if (!matchesName && !matchesId) return false;
       }
       return true;
@@ -120,18 +116,6 @@ export function App() {
 
   const activeGame = GAME_MAP[gameFilter];
   const isDark = theme === 'dark';
-
-  const handleSync = async () => {
-    try {
-      const { count } = await syncFromPokedexTracker();
-      showToast(`Sincronizado com sucesso! ${count} espécies capturadas.`, 'success');
-    } catch {
-      showToast(
-        'Não foi possível contactar o PokedexTracker diretamente (CORS). O snapshot local mantém os teus dados intactos!',
-        'error'
-      );
-    }
-  };
 
   const handleImport = async (file: File) => {
     try {
@@ -143,9 +127,9 @@ export function App() {
   };
 
   const handleReset = () => {
-    if (window.confirm('Queres repor os dados para o snapshot original do PokedexTracker?')) {
+    if (window.confirm('Queres repor os dados para o progresso inicial guardado no projeto?')) {
       resetToSnapshot();
-      showToast('Dados repostos para o snapshot original.', 'info');
+      showToast('Dados repostos para o progresso inicial.', 'info');
     }
   };
 
@@ -171,10 +155,7 @@ export function App() {
         totalPokemonGlobal={snapshot.pokemon.length}
         shinyCount={shinyIds.size}
         theme={theme}
-        syncing={syncing}
         onToggleTheme={() => setTheme(isDark ? 'light' : 'dark')}
-        onOpenDocs={() => setDocsOpen(true)}
-        onSync={handleSync}
         onExport={() => {
           exportBackup();
           showToast('Backup JSON exportado!', 'success');
@@ -224,17 +205,6 @@ export function App() {
               Limpar Filtros
             </button>
           </div>
-        ) : viewMode === 'box' ? (
-          <BoxView
-            pokemonList={filteredPokemon}
-            caughtIds={caughtIds}
-            shinyIds={shinyIds}
-            notes={notes}
-            theme={theme}
-            onToggleCaught={toggleCaught}
-            onBulkCaught={setBulkCaught}
-            onOpenDetail={setSelectedPokemon}
-          />
         ) : (
           <div
             className={
@@ -270,16 +240,12 @@ export function App() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-8">
           <p className="inline-flex items-center gap-1">
             Feito com <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" /> para organizar a Pokédex pessoal de{' '}
-            <strong className={isDark ? 'text-slate-300' : 'text-slate-700'}>@{snapshot.meta.username}</strong>
+            <strong className={isDark ? 'text-slate-300' : 'text-slate-700'}>@{snapshot.meta.owner}</strong>
           </p>
           <p>
             Dados via{' '}
             <a href="https://pokeapi.co/" target="_blank" rel="noreferrer" className="text-sky-400 hover:underline">
               PokéAPI
-            </a>{' '}
-            &amp;{' '}
-            <a href={snapshot.meta.sourceUrl} target="_blank" rel="noreferrer" className="text-rose-400 hover:underline">
-              PokedexTracker
             </a>{' '}
             · Deploy automático na Vercel
           </p>
@@ -299,8 +265,6 @@ export function App() {
           onSaveNote={updateNote}
         />
       )}
-
-      {docsOpen && <DocsModal theme={theme} onClose={() => setDocsOpen(false)} />}
 
       {toast && (
         <div

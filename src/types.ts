@@ -1,17 +1,26 @@
 export type GameId =
   | 'all'
+  // Nintendo DS
+  | 'dp'
+  | 'pt'
+  | 'hgss'
+  | 'bw'
+  | 'b2w2'
+  // Nintendo 3DS
   | 'xy'
   | 'oras'
   | 'sm'
   | 'usum'
+  // Nintendo Switch
   | 'lgpe'
   | 'swsh'
   | 'bdsp'
-  | 'pla';
+  | 'pla'
+  | 'sv';
 
 export type StatusFilter = 'all' | 'caught' | 'missing' | 'shiny';
 
-export type ViewMode = 'grid' | 'compact' | 'box';
+export type ViewMode = 'compact' | 'grid';
 
 export interface PokemonStats {
   hp: number;
@@ -24,8 +33,11 @@ export interface PokemonStats {
 
 export interface PokemonEntry {
   id: number;
+  nationalId: number;
   name: string;
   slug: string;
+  form: string | null;
+  formLabel: string | null;
   generation: number;
   types: string[];
   games: Exclude<GameId, 'all'>[];
@@ -35,14 +47,9 @@ export interface PokemonEntry {
 }
 
 export interface SnapshotMeta {
-  username: string;
-  slug: string;
   title: string;
-  sourceUrl: string;
-  totalEntriesInTracker: number;
-  caughtEntriesInTracker: number;
-  lastModified: string;
-  syncedAt: string;
+  owner: string;
+  updatedAt: string;
 }
 
 export interface PokedexSnapshot {
@@ -58,7 +65,7 @@ export interface GameDefinition {
   label: string;
   region: string;
   year: string;
-  console: string;
+  console: 'Todas' | 'DS' | '3DS' | 'Switch';
   accent: string;
   badgeBg: string;
   badgeText: string;

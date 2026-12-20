@@ -1,4 +1,4 @@
-import { Box, Grid3X3, LayoutGrid, Search, Sparkles, X } from 'lucide-react';
+import { Grid3X3, LayoutGrid, Search, Sparkles, X } from 'lucide-react';
 import { GAMES, GENERATIONS, TYPE_LIST } from '../constants';
 import type { GameId, StatusFilter, ViewMode } from '../types';
 
@@ -20,6 +20,12 @@ interface FilterBarProps {
   onViewModeChange: (mode: ViewMode) => void;
   onClearFilters: () => void;
 }
+
+const CONSOLE_BADGES: Array<{ key: 'DS' | '3DS' | 'Switch'; label: string }> = [
+  { key: 'DS', label: 'DS' },
+  { key: '3DS', label: '3DS' },
+  { key: 'Switch', label: 'Switch' },
+];
 
 export function FilterBar({
   search,
@@ -56,9 +62,10 @@ export function FilterBar({
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8 space-y-3">
-        {/* Game Filter Pills */}
+        {/* Game Filter Pills grouped by console (DS, 3DS, Switch) */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          {GAMES.map((g) => {
+          {/* Nacional pill */}
+          {GAMES.filter((g) => g.id === 'all').map((g) => {
             const active = gameFilter === g.id;
             return (
               <button
@@ -77,6 +84,44 @@ export function FilterBar({
               </button>
             );
           })}
+
+          {CONSOLE_BADGES.map((c) => {
+            const consoleGames = GAMES.filter((g) => g.console === c.key);
+            return (
+              <div key={c.key} className="flex shrink-0 items-center gap-1.5">
+                <span
+                  className={`mx-1 h-4 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`font-mono text-[10px] font-bold uppercase tracking-wider ${
+                    isDark ? 'text-slate-500' : 'text-slate-400'
+                  }`}
+                >
+                  {c.label}
+                </span>
+                {consoleGames.map((g) => {
+                  const active = gameFilter === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => onGameChange(g.id)}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? `bg-gradient-to-r ${g.accent} text-white shadow-sm shadow-black/20`
+                          : isDark
+                          ? 'bg-slate-800/75 text-slate-300 hover:bg-slate-700/80 hover:text-white ring-1 ring-slate-700/60'
+                          : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 ring-1 ring-slate-200'
+                      }`}
+                    >
+                      {g.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
 
         {/* Controls Row */}
@@ -93,7 +138,7 @@ export function FilterBar({
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Pesquisar nome ou #ID... (atalho: /)"
+              placeholder="Pesquisar nome, forma (ex: Hisui) ou #ID... (atalho: /)"
               className={`w-full rounded-xl py-2 pl-9 pr-8 text-sm outline-none transition ring-1 ${
                 isDark
                   ? 'bg-slate-900/90 text-white placeholder:text-slate-500 ring-slate-700/80 focus:ring-rose-500/60'
@@ -195,7 +240,7 @@ export function FilterBar({
             ))}
           </select>
 
-          {/* View Mode Switcher */}
+          {/* View Mode Switcher: Compacta & Grelha only */}
           <div
             className={`inline-flex rounded-xl p-1 ring-1 ${
               isDark ? 'bg-slate-900/90 ring-slate-700/80' : 'bg-white ring-slate-200'
@@ -203,9 +248,8 @@ export function FilterBar({
           >
             {(
               [
-                { id: 'grid', icon: LayoutGrid, label: 'Grelha' },
-                { id: 'box', icon: Box, label: 'Boxes' },
                 { id: 'compact', icon: Grid3X3, label: 'Compacta' },
+                { id: 'grid', icon: LayoutGrid, label: 'Grelha' },
               ] as const
             ).map(({ id, icon: Icon, label }) => {
               const active = viewMode === id;
@@ -215,7 +259,7 @@ export function FilterBar({
                   type="button"
                   title={label}
                   onClick={() => onViewModeChange(id)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
                     active
                       ? isDark
                         ? 'bg-slate-700 text-white'

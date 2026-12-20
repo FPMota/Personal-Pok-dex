@@ -5,9 +5,9 @@ import type { PokedexSnapshot, UserBackup } from '../types';
 export const snapshot = snapshotData as PokedexSnapshot;
 
 const STORAGE_KEYS = {
-  caught: 'fmota_pokedex_caught_v1',
-  shiny: 'fmota_pokedex_shiny_v1',
-  notes: 'fmota_pokedex_notes_v1',
+  caught: 'fmota_pokedex_caught_v2',
+  shiny: 'fmota_pokedex_shiny_v2',
+  notes: 'fmota_pokedex_notes_v2',
   theme: 'fmota_pokedex_theme_v1',
 };
 
@@ -55,7 +55,6 @@ export function usePokedexState() {
       return 'dark';
     }
   });
-  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -128,17 +127,6 @@ export function usePokedexState() {
     });
   }, []);
 
-  const setBulkCaught = useCallback((ids: number[], caught: boolean) => {
-    setCaughtIds((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) {
-        if (caught) next.add(id);
-        else next.delete(id);
-      }
-      return next;
-    });
-  }, []);
-
   const updateNote = useCallback((id: number, text: string) => {
     setNotes((prev) => {
       const next = { ...prev };
@@ -156,7 +144,7 @@ export function usePokedexState() {
 
   const exportBackup = useCallback(() => {
     const payload: UserBackup = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       caughtIds: Array.from(caughtIds).sort((a, b) => a - b),
       shinyIds: Array.from(shinyIds).sort((a, b) => a - b),
@@ -188,43 +176,17 @@ export function usePokedexState() {
     return { count: cleanCaught.length };
   }, []);
 
-  const syncFromPokedexTracker = useCallback(async (): Promise<{ count: number }> => {
-    setSyncing(true);
-    try {
-      const url = `https://pokedextracker.com/api/users/${snapshot.meta.username}/dexes/${snapshot.meta.slug}/captures`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as Array<{
-        captured: boolean;
-        pokemon: { national_id: number };
-      }>;
-      const ids = new Set<number>();
-      for (const item of data) {
-        if (item.captured && item.pokemon?.national_id) {
-          ids.add(item.pokemon.national_id);
-        }
-      }
-      setCaughtIds(ids);
-      return { count: ids.size };
-    } finally {
-      setSyncing(false);
-    }
-  }, []);
-
   return {
     caughtIds,
     shinyIds,
     notes,
     theme,
-    syncing,
     setTheme,
     toggleCaught,
     toggleShiny,
-    setBulkCaught,
     updateNote,
     resetToSnapshot,
     exportBackup,
     importBackup,
-    syncFromPokedexTracker,
   };
 }

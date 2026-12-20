@@ -1,15 +1,5 @@
 import { useRef } from 'react';
-import {
-  BookOpen,
-  Download,
-  ExternalLink,
-  Moon,
-  RefreshCw,
-  RotateCcw,
-  Sparkles,
-  Sun,
-  Upload,
-} from 'lucide-react';
+import { Download, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
 import type { GameDefinition } from '../types';
 import { snapshot } from '../hooks/usePokedexState';
 
@@ -21,10 +11,7 @@ interface HeaderProps {
   totalPokemonGlobal: number;
   shinyCount: number;
   theme: 'dark' | 'light';
-  syncing: boolean;
   onToggleTheme: () => void;
-  onOpenDocs: () => void;
-  onSync: () => void;
   onExport: () => void;
   onImport: (file: File) => void;
   onReset: () => void;
@@ -38,10 +25,7 @@ export function Header({
   totalPokemonGlobal,
   shinyCount,
   theme,
-  syncing,
   onToggleTheme,
-  onOpenDocs,
-  onSync,
   onExport,
   onImport,
   onReset,
@@ -53,62 +37,41 @@ export function Header({
 
   return (
     <header className="relative z-10 border-b border-slate-500/15 bg-transparent">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
         {/* Top Navigation Row */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 shadow-lg shadow-rose-500/25 ring-1 ring-white/20">
-              <img src="/pokeball.svg" alt="Pokéball" className="h-7 w-7" />
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 shadow-lg shadow-rose-500/25 ring-1 ring-white/20">
+              <img src="/pokeball.svg" alt="Pokéball" className="h-6.5 w-6.5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1
-                  className={`text-xl font-extrabold tracking-tight sm:text-2xl ${
-                    isDark ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
-                  Personal Pokédex
-                </h1>
-                <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-400 ring-1 ring-rose-500/25">
-                  @{snapshot.meta.username}
-                </span>
-              </div>
-              <p className={`text-xs sm:text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                Coleção pessoal de <span className="font-medium text-sky-400">X &amp; Y</span> até{' '}
-                <span className="font-medium text-emerald-400">Legends: Arceus</span>
-              </p>
+            <div className="flex items-center gap-2">
+              <h1
+                className={`text-xl font-extrabold tracking-tight sm:text-2xl ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                Personal Pokédex
+              </h1>
+              <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-400 ring-1 ring-rose-500/25">
+                @{snapshot.meta.owner}
+              </span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={snapshot.meta.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
+            {/* Compact Shiny pill */}
+            <div
+              title="Shinies registados"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ring-1 ${
                 isDark
-                  ? 'bg-slate-800/80 text-slate-200 hover:bg-slate-700/80 ring-1 ring-slate-700/80'
-                  : 'bg-white text-slate-700 hover:bg-slate-100 ring-1 ring-slate-200 shadow-sm'
+                  ? 'bg-amber-500/10 text-amber-300 ring-amber-500/25'
+                  : 'bg-amber-50 text-amber-700 ring-amber-200'
               }`}
             >
-              <ExternalLink className="h-3.5 w-3.5 text-rose-400" />
-              PokedexTracker
-            </a>
-
-            <button
-              type="button"
-              onClick={onSync}
-              disabled={syncing}
-              title="Sincronizar com PokedexTracker"
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer disabled:opacity-60 ${
-                isDark
-                  ? 'bg-slate-800/80 text-slate-200 hover:bg-slate-700/80 ring-1 ring-slate-700/80'
-                  : 'bg-white text-slate-700 hover:bg-slate-100 ring-1 ring-slate-200 shadow-sm'
-              }`}
-            >
-              <RefreshCw className={`h-3.5 w-3.5 text-sky-400 ${syncing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{syncing ? 'A sincronizar...' : 'Sincronizar'}</span>
-            </button>
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              <span className="font-mono">{shinyCount}</span>
+              <span className="hidden sm:inline font-medium opacity-80">shinies</span>
+            </div>
 
             <button
               type="button"
@@ -150,7 +113,7 @@ export function Header({
             <button
               type="button"
               onClick={onReset}
-              title="Repor snapshot original"
+              title="Repor progresso inicial"
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
                 isDark
                   ? 'bg-slate-800/80 text-slate-300 hover:bg-rose-500/20 hover:text-rose-300 ring-1 ring-slate-700/80'
@@ -158,15 +121,6 @@ export function Header({
               }`}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenDocs}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-rose-500/20 transition hover:brightness-110 cursor-pointer"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              Sobre &amp; Docs
             </button>
 
             <button
@@ -185,7 +139,7 @@ export function Header({
         </div>
 
         {/* Progress Dashboard Row */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
           {/* Active Game Progress Card */}
           <div
             className={`sm:col-span-2 rounded-2xl p-4 ring-1 backdrop-blur-md ${
@@ -251,32 +205,7 @@ export function Header({
               </span>
             </div>
             <div className="mt-1 text-xs font-medium text-sky-400">
-              {globalPct.toFixed(1)}% completo · faltam {totalPokemonGlobal - totalCaughtGlobal}
-            </div>
-          </div>
-
-          {/* Shiny & Tracker Stat */}
-          <div
-            className={`rounded-2xl p-4 ring-1 backdrop-blur-md ${
-              isDark
-                ? 'bg-slate-900/75 ring-slate-700/60'
-                : 'bg-white/85 ring-slate-200/90 shadow-sm'
-            }`}
-          >
-            <div className={`flex items-center gap-1.5 text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              Shinies Registados
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-extrabold text-amber-400">
-                {shinyCount}
-              </span>
-              <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                brilhantes
-              </span>
-            </div>
-            <div className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Tracker bruto: <span className="font-mono">{snapshot.meta.caughtEntriesInTracker}/{snapshot.meta.totalEntriesInTracker}</span>
+              {globalPct.toFixed(1)}% · faltam {totalPokemonGlobal - totalCaughtGlobal}
             </div>
           </div>
         </div>

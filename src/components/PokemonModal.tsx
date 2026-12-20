@@ -72,7 +72,8 @@ export function PokemonModal({
     pokemon.stats.spd +
     pokemon.stats.spe;
 
-  const bulbapediaName = encodeURIComponent(pokemon.name.replace(/ /g, '_'));
+  const baseSpeciesName = pokemon.name.replace(/\s*\(.*\)$/, '');
+  const bulbapediaName = encodeURIComponent(baseSpeciesName.replace(/ /g, '_'));
 
   return (
     <div
@@ -129,8 +130,13 @@ export function PokemonModal({
           <div className="flex-1 text-center sm:text-left pr-0 sm:pr-8">
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <span className="font-mono text-sm font-bold text-slate-400">
-                {formatDexNumber(pokemon.id)}
+                {formatDexNumber(pokemon.nationalId)}
               </span>
+              {pokemon.formLabel && (
+                <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-300 ring-1 ring-sky-500/30">
+                  {pokemon.formLabel}
+                </span>
+              )}
               <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 · {genLabel}
               </span>
@@ -214,7 +220,7 @@ export function PokemonModal({
         <div className={`mt-6 rounded-2xl p-4 ring-1 ${isDark ? 'bg-slate-900/70 ring-slate-800' : 'bg-slate-50 ring-slate-200'}`}>
           <div className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
             <Gamepad2 className="h-3.5 w-3.5 text-sky-400" />
-            Presente na Pokédex Regional destes Jogos (X &amp; Y → PLA)
+            Presente na Pokédex Regional (DS · 3DS · Switch)
           </div>
           {pokemon.games.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -225,14 +231,14 @@ export function PokemonModal({
                     key={gId}
                     className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${g.badgeBg} ${g.badgeText}`}
                   >
-                    {g.shortLabel} <span className="opacity-70">({g.region})</span>
+                    {g.shortLabel} <span className="opacity-70">({g.console})</span>
                   </span>
                 );
               })}
             </div>
           ) : (
             <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Não aparece nas Pokédex regionais de X &amp; Y até Legends: Arceus (apenas disponível por transferência/eventos ou jogos da Gen IX).
+              Não aparece nas Pokédex regionais destes jogos (apenas por transferência ou eventos).
             </p>
           )}
         </div>

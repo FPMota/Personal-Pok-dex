@@ -86,7 +86,7 @@ export const PokemonCard = React.memo(function PokemonCard({
               : 'text-slate-400'
           }`}
         >
-          {formatDexNumber(pokemon.id)}
+          {formatDexNumber(pokemon.nationalId)}
         </span>
 
         <div className="flex items-center gap-1">

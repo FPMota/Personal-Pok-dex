@@ -1,36 +1,87 @@
 /**
  * scripts/fetch-data.mjs
  *
- * Fetches:
- * 1. FMota's exact caught status from PokedexTracker (https://pokedextracker.com/u/FMota/my-pokedex)
- * 2. Pokémon metadata (types, generation, regional dex memberships) from PokéAPI GraphQL v1beta
+ * Fetches all Pokémon species + regional forms (Alola, Galar, Hisui, Paldea)
+ * and regional Pokédex memberships for all DS, 3DS, and Switch main-series games
+ * from PokéAPI GraphQL v1beta2.
  *
- * Outputs static JSON snapshots under src/data/ so the site loads instantaneously
- * with zero runtime API latency and stays ready for Vercel static hosting.
+ * Outputs a completely self-contained static snapshot to src/data/pokedexSnapshot.json.
+ * Existing caught IDs in the snapshot are preserved automatically when re-run.
  */
 
-import { writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(__dirname, '..', 'src', 'data');
+const OUT_FILE = join(OUT_DIR, 'pokedexSnapshot.json');
 
-const POKEDEX_TRACKER_USER = 'FMota';
-const POKEDEX_TRACKER_SLUG = 'my-pokedex';
-
-// PokéAPI pokedex IDs mapped to the games the user plays (X & Y -> Legends: Arceus)
-// We group sub-dexes into clean game collections so filtering feels natural.
+// All DS, 3DS, and Switch main-series Pokédexes mapped to PokéAPI pokedex IDs
 const GAME_DEX_QUERIES = [
-  { id: 'xy', pokedexIds: [12, 13, 14] }, // Kalos Central, Coastal, Mountain
-  { id: 'oras', pokedexIds: [15] }, // Updated Hoenn
-  { id: 'sm', pokedexIds: [16] }, // Original Alola
-  { id: 'usum', pokedexIds: [21] }, // Updated Alola
-  { id: 'lgpe', pokedexIds: [26] }, // Let's Go Kanto
-  { id: 'swsh', pokedexIds: [27, 28, 29] }, // Galar + Isle of Armor + Crown Tundra
-  { id: 'bdsp', pokedexIds: [6] }, // Extended Sinnoh (used by BDSP regional dex)
-  { id: 'pla', pokedexIds: [30] }, // Hisui
+  // Nintendo DS
+  { id: 'dp', pokedexIds: [5] },          // Diamond & Pearl (Original Sinnoh)
+  { id: 'pt', pokedexIds: [6] },          // Platinum (Extended Sinnoh)
+  { id: 'hgss', pokedexIds: [7] },        // HeartGold & SoulSilver (Updated Johto)
+  { id: 'bw', pokedexIds: [8] },          // Black & White (Original Unova)
+  { id: 'b2w2', pokedexIds: [9] },        // Black 2 & White 2 (Updated Unova)
+  // Nintendo 3DS
+  { id: 'xy', pokedexIds: [12, 13, 14] }, // X & Y (Kalos Central, Coastal, Mountain)
+  { id: 'oras', pokedexIds: [15] },       // Omega Ruby & Alpha Sapphire (Updated Hoenn)
+  { id: 'sm', pokedexIds: [16] },         // Sun & Moon (Original Alola)
+  { id: 'usum', pokedexIds: [21] },       // Ultra Sun & Ultra Moon (Updated Alola)
+  // Nintendo Switch
+  { id: 'lgpe', pokedexIds: [26] },       // Let's Go, Pikachu! & Eevee! (Kanto)
+  { id: 'swsh', pokedexIds: [27, 28, 29] }, // Sword & Shield (+ DLC) (Galar)
+  { id: 'bdsp', pokedexIds: [5] },        // Brilliant Diamond & Shining Pearl (Sinnoh)
+  { id: 'pla', pokedexIds: [30] },        // Legends: Arceus (Hisui)
+  { id: 'sv', pokedexIds: [31, 32, 33] }, // Scarlet & Violet (+ DLC) (Paldea)
 ];
+
+const REGIONAL_SUFFIX_LABELS = {
+  alola: 'Alola',
+  galar: 'Galar',
+  hisui: 'Hisui',
+  paldea: 'Paldea',
+};
+
+// Known initial caught overrides for species where regional forms were caught
+// instead of (or in addition to) the base form.
+const BASE_NOT_CAUGHT_SPECIES = new Set([20, 52, 58, 503]);
+const REGIONAL_CAUGHT_PAIRS = new Set([
+  '20:alola',   // Raticate (Alola)
+  '52:alola',   // Meowth (Alola)
+  '79:galar',   // Slowpoke (Galar)
+  '58:hisui',   // Growlithe (Hisui)
+  '503:hisui',  // Samurott (Hisui)
+]);
+
+function detectRegionalForm(slug) {
+  for (const key of Object.keys(REGIONAL_SUFFIX_LABELS)) {
+    if (slug.endsWith(`-${key}`) || slug.includes(`-paldea-`)) {
+      if (slug.includes(`-paldea-`)) return 'paldea';
+      return key;
+    }
+  }
+  return null;
+}
+
+function formatSpeciesName(slug) {
+  return slug
+    .split('-')
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+    .join(' ');
+}
+
+function formatVariantLabel(slug, region) {
+  if (region === 'paldea' && slug.includes('-paldea-')) {
+    const sub = slug.split('-paldea-')[1];
+    if (sub === 'combat-breed') return 'Paldea (Combat)';
+    if (sub === 'blaze-breed') return 'Paldea (Blaze)';
+    if (sub === 'aqua-breed') return 'Paldea (Aqua)';
+  }
+  return REGIONAL_SUFFIX_LABELS[region] ?? region;
+}
 
 async function fetchJson(url, options = {}) {
   const res = await fetch(url, options);
@@ -40,65 +91,8 @@ async function fetchJson(url, options = {}) {
   return res.json();
 }
 
-async function fetchPokedexTracker() {
-  console.log(`Fetching PokedexTracker snapshot for ${POKEDEX_TRACKER_USER}/${POKEDEX_TRACKER_SLUG}...`);
-  const [dexInfo, captures] = await Promise.all([
-    fetchJson(`https://pokedextracker.com/api/users/${POKEDEX_TRACKER_USER}/dexes/${POKEDEX_TRACKER_SLUG}`),
-    fetchJson(`https://pokedextracker.com/api/users/${POKEDEX_TRACKER_USER}/dexes/${POKEDEX_TRACKER_SLUG}/captures`),
-  ]);
-
-  const caughtIds = [];
-  const entries = captures.map((item) => {
-    const p = item.pokemon;
-    const isCaught = Boolean(item.captured);
-    // Unique stable key for species + optional form (matches PokedexTracker entry id)
-    if (isCaught) caughtIds.push(p.national_id);
-    return {
-      ptId: p.id,
-      id: p.national_id,
-      name: p.name,
-      form: p.form ?? null,
-      generation: p.game_family?.generation ?? 1,
-      gameFamily: p.game_family?.id ?? 'unknown',
-      captured: isCaught,
-    };
-  });
-
-  // Deduplicate by national_id while keeping caught=true if any form is caught
-  const uniqueSpeciesMap = new Map();
-  for (const e of entries) {
-    const existing = uniqueSpeciesMap.get(e.id);
-    if (!existing) {
-      uniqueSpeciesMap.set(e.id, {
-        id: e.id,
-        name: e.name,
-        generation: e.generation,
-        captured: e.captured,
-      });
-    } else if (e.captured) {
-      existing.captured = true;
-    }
-  }
-
-  return {
-    meta: {
-      username: POKEDEX_TRACKER_USER,
-      slug: POKEDEX_TRACKER_SLUG,
-      title: dexInfo.title ?? 'My Pokédex',
-      sourceUrl: `https://pokedextracker.com/u/${POKEDEX_TRACKER_USER}/${POKEDEX_TRACKER_SLUG}`,
-      totalEntriesInTracker: dexInfo.total,
-      caughtEntriesInTracker: dexInfo.caught,
-      lastModified: dexInfo.date_modified,
-      syncedAt: new Date().toISOString(),
-    },
-    entries,
-    uniqueSpecies: Array.from(uniqueSpeciesMap.values()).sort((a, b) => a.id - b.id),
-    uniqueCaughtIds: Array.from(new Set(caughtIds)).sort((a, b) => a - b),
-  };
-}
-
 async function fetchPokeApiGraphQL() {
-  console.log('Fetching Pokémon types, stats & regional dexes from PokéAPI GraphQL v1beta2...');
+  console.log('Fetching species, regional forms, stats & DS/3DS/Switch dexes from PokéAPI...');
   const allDexIds = Array.from(new Set(GAME_DEX_QUERIES.flatMap((g) => g.pokedexIds)));
 
   const query = `
@@ -109,8 +103,10 @@ async function fetchPokeApiGraphQL() {
         generation_id
         is_legendary
         is_mythical
-        pokemons(where: { is_default: { _eq: true } }, limit: 1) {
+        pokemons(order_by: { id: asc }) {
           id
+          name
+          is_default
           pokemontypes(order_by: { slot: asc }) {
             type {
               name
@@ -165,20 +161,30 @@ function buildGameMemberships(dexes) {
       }
     }
     gameDexMap[game.id] = speciesOrder;
-    console.log(`  Game "${game.id}": ${speciesOrder.length} Pokémon`);
+    console.log(`  Game "${game.id}": ${speciesOrder.length} species`);
   }
 
   return gameDexMap;
 }
 
+async function readExistingCaughtIds() {
+  try {
+    const raw = await readFile(OUT_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.initialCaughtIds)) {
+      return new Set(parsed.initialCaughtIds);
+    }
+  } catch {
+    // ignore if file doesn't exist
+  }
+  return new Set();
+}
+
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
 
-  const [trackerData, apiData] = await Promise.all([
-    fetchPokedexTracker(),
-    fetchPokeApiGraphQL(),
-  ]);
-
+  const existingCaught = await readExistingCaughtIds();
+  const apiData = await fetchPokeApiGraphQL();
   const gameDexMap = buildGameMemberships(apiData.dexes);
 
   // Build reverse index: speciesId -> list of game ids
@@ -191,64 +197,146 @@ async function main() {
     }
   }
 
-  // Merge PokeAPI species metadata with PokedexTracker display names
-  const trackerNameById = new Map();
-  for (const s of trackerData.uniqueSpecies) {
-    trackerNameById.set(s.id, s.name);
+  // Keep clean display names from existing snapshot where available
+  const existingNames = new Map();
+  try {
+    const prev = JSON.parse(await readFile(OUT_FILE, 'utf8'));
+    if (Array.isArray(prev.pokemon)) {
+      for (const p of prev.pokemon) {
+        const key = p.nationalId ?? p.id;
+        if (!p.form) existingNames.set(key, p.name);
+      }
+    }
+  } catch {
+    // ignore
   }
 
-  const formatName = (slug) =>
-    slug
-      .split('-')
-      .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
-      .join(' ');
+  const pokemonList = [];
+  const nextCaughtIds = new Set();
 
-  const pokemonList = apiData.species.map((s) => {
-    const def = s.pokemons?.[0];
-    const types = def
-      ? def.pokemontypes.map((t) => t.type.name)
-      : [];
-    const stats = def
-      ? def.pokemonstats.reduce((acc, st) => {
-          acc[st.stat.name] = st.base_stat;
-          return acc;
-        }, {})
-      : {};
+  // Map from speciesId -> list of entry ids (base + regional forms) for gameDexes
+  const entriesBySpecies = new Map();
 
-    return {
-      id: s.id,
-      name: trackerNameById.get(s.id) ?? formatName(s.name),
-      slug: s.name,
+  for (const s of apiData.species) {
+    const baseName = existingNames.get(s.id) ?? formatSpeciesName(s.name);
+    const games = gamesBySpecies.get(s.id) ?? [];
+    const speciesEntryIds = [];
+
+    // 1. Default form
+    const defaultMon = s.pokemons.find((p) => p.is_default) ?? s.pokemons[0];
+    if (!defaultMon) continue;
+
+    const toStats = (mon) => {
+      const map = mon.pokemonstats.reduce((acc, st) => {
+        acc[st.stat.name] = st.base_stat;
+        return acc;
+      }, {});
+      return {
+        hp: map.hp ?? 0,
+        atk: map.attack ?? 0,
+        def: map.defense ?? 0,
+        spa: map['special-attack'] ?? 0,
+        spd: map['special-defense'] ?? 0,
+        spe: map.speed ?? 0,
+      };
+    };
+
+    const baseEntry = {
+      id: defaultMon.id,
+      nationalId: s.id,
+      name: baseName,
+      slug: defaultMon.name,
+      form: null,
+      formLabel: null,
       generation: s.generation_id,
-      types,
-      games: gamesBySpecies.get(s.id) ?? [],
+      types: defaultMon.pokemontypes.map((t) => t.type.name),
+      games,
       isLegendary: Boolean(s.is_legendary),
       isMythical: Boolean(s.is_mythical),
-      stats: {
-        hp: stats.hp ?? 0,
-        atk: stats.attack ?? 0,
-        def: stats.defense ?? 0,
-        spa: stats['special-attack'] ?? 0,
-        spd: stats['special-defense'] ?? 0,
-        spe: stats.speed ?? 0,
-      },
+      stats: toStats(defaultMon),
     };
-  });
+    pokemonList.push(baseEntry);
+    speciesEntryIds.push(baseEntry.id);
 
+    // Preserve caught state for base form (excluding the 4 species where only regional was caught)
+    if (existingCaught.has(defaultMon.id) && !BASE_NOT_CAUGHT_SPECIES.has(s.id)) {
+      nextCaughtIds.add(defaultMon.id);
+    }
+
+    // 2. Regional forms as separate cards (Alola, Galar, Hisui, Paldea)
+    const regionalMons = s.pokemons.filter((p) => {
+      if (p.is_default) return false;
+      // Exclude totem/pikachu-cap/gmax/mega/cosplay forms
+      if (
+        p.name.includes('-totem') ||
+        p.name.includes('-cap') ||
+        p.name.includes('-gmax') ||
+        p.name.includes('-mega')
+      ) {
+        return false;
+      }
+      return Boolean(detectRegionalForm(p.name));
+    });
+
+    for (const rMon of regionalMons) {
+      const region = detectRegionalForm(rMon.name);
+      const label = formatVariantLabel(rMon.name, region);
+      const formEntry = {
+        id: rMon.id,
+        nationalId: s.id,
+        name: `${baseName} (${label})`,
+        slug: rMon.name,
+        form: region,
+        formLabel: label,
+        generation: s.generation_id,
+        types: rMon.pokemontypes.map((t) => t.type.name),
+        games,
+        isLegendary: Boolean(s.is_legendary),
+        isMythical: Boolean(s.is_mythical),
+        stats: toStats(rMon),
+      };
+      pokemonList.push(formEntry);
+      speciesEntryIds.push(formEntry.id);
+
+      if (
+        existingCaught.has(rMon.id) ||
+        REGIONAL_CAUGHT_PAIRS.has(`${s.id}:${region}`)
+      ) {
+        nextCaughtIds.add(rMon.id);
+      }
+    }
+
+    entriesBySpecies.set(s.id, speciesEntryIds);
+  }
+
+  // Expand gameDexes so selecting a game shows both base and regional form cards in order
+  const expandedGameDexes = {};
+  for (const [gameId, speciesIds] of Object.entries(gameDexMap)) {
+    const out = [];
+    for (const sid of speciesIds) {
+      const entryIds = entriesBySpecies.get(sid);
+      if (entryIds) out.push(...entryIds);
+    }
+    expandedGameDexes[gameId] = out;
+  }
+
+  const regionalCount = pokemonList.filter((p) => p.form !== null).length;
   const snapshot = {
-    meta: trackerData.meta,
-    initialCaughtIds: trackerData.uniqueCaughtIds,
-    gameDexes: gameDexMap,
+    meta: {
+      title: 'Personal Pokédex',
+      owner: 'FMota',
+      updatedAt: new Date().toISOString(),
+    },
+    initialCaughtIds: Array.from(nextCaughtIds).sort((a, b) => a - b),
+    gameDexes: expandedGameDexes,
     pokemon: pokemonList,
   };
 
-  const outFile = join(OUT_DIR, 'pokedexSnapshot.json');
-  await writeFile(outFile, JSON.stringify(snapshot), 'utf8');
+  await writeFile(OUT_FILE, JSON.stringify(snapshot), 'utf8');
 
-  console.log(`\nSaved ${outFile}`);
-  console.log(`  Total species: ${pokemonList.length}`);
-  console.log(`  Caught (unique species): ${trackerData.uniqueCaughtIds.length}`);
-  console.log(`  Tracker raw caught/total: ${trackerData.meta.caughtEntriesInTracker}/${trackerData.meta.totalEntriesInTracker}`);
+  console.log(`\nSaved ${OUT_FILE}`);
+  console.log(`  Total cards: ${pokemonList.length} (${pokemonList.length - regionalCount} base + ${regionalCount} regional forms)`);
+  console.log(`  Initial caught cards: ${snapshot.initialCaughtIds.length}`);
 }
 
 main().catch((err) => {
