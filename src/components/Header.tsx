@@ -41,16 +41,18 @@ export function Header({
         {/* Top Navigation Row */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 shadow-lg shadow-rose-500/25 ring-1 ring-white/20">
-              <img src="/pokeball.svg" alt="Pokéball" className="h-6.5 w-6.5" />
-            </div>
+            <img
+              src="/logo.svg"
+              alt="Pokédex Uno"
+              className="h-10 w-10 shrink-0 rounded-2xl shadow-lg shadow-rose-500/25 ring-1 ring-white/15"
+            />
             <div className="flex items-center gap-2">
               <h1
                 className={`text-xl font-extrabold tracking-tight sm:text-2xl ${
                   isDark ? 'text-white' : 'text-slate-900'
                 }`}
               >
-                Personal Pokédex
+                Pokédex <span className="bg-gradient-to-r from-rose-400 to-orange-400 bg-clip-text text-transparent">Uno</span>
               </h1>
               <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-400 ring-1 ring-rose-500/25">
                 @{snapshot.meta.owner}

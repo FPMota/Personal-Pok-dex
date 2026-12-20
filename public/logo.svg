@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="unoBg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded squircle emblem -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#unoBg)"/>
+  <!-- Outer subtle scanner ring -->
+  <circle cx="32" cy="32" r="20" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2.5"/>
+  <!-- Stylized diagonal horizon split -->
+  <path d="M12.5 34h12.5a7 7 0 0 0 14 0h12.5" stroke="#0b1020" stroke-width="4" stroke-linecap="round"/>
+  <!-- Central lens dot -->
+  <circle cx="32" cy="34" r="6" fill="#0b1020"/>
+  <circle cx="32" cy="34" r="3" fill="#ffffff"/>
+  <!-- Minimalist "1" mark (Uno = Unofficial) floating at top -->
+  <path d="M29.5 18.5 33 15v10" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

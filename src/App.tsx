@@ -234,17 +234,31 @@ export function App() {
             : 'border-slate-200 text-slate-500'
         }`}
       >
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-8">
-          <p className="inline-flex items-center gap-1">
-            Feito com <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" /> para organizar a Pokédex pessoal de{' '}
-            <strong className={isDark ? 'text-slate-300' : 'text-slate-700'}>@{snapshot.meta.owner}</strong>
-          </p>
-          <p>
-            Dados via{' '}
-            <a href="https://pokeapi.co/" target="_blank" rel="noreferrer" className="text-sky-400 hover:underline">
-              PokéAPI
-            </a>{' '}
-            · Deploy automático na Vercel
+        <div className="mx-auto max-w-7xl space-y-2 px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
+            <p className="inline-flex items-center gap-1.5">
+              <img src="/logo.svg" alt="Pokédex Uno" className="h-4 w-4 rounded" />
+              <strong className={isDark ? 'text-slate-300' : 'text-slate-700'}>Pokédex Uno</strong>
+              <span>— projeto não-oficial feito com</span>
+              <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+            </p>
+            <p>
+              Créditos:{' '}
+              <a href="https://pokeapi.co/" target="_blank" rel="noreferrer" className="text-sky-400 hover:underline">
+                PokéAPI
+              </a>{' '}
+              (dados &amp; sprites) ·{' '}
+              <a href="https://pokemondb.net/" target="_blank" rel="noreferrer" className="text-amber-400 hover:underline">
+                Pokémon Database
+              </a>{' '}
+              (links) ·{' '}
+              <a href="https://lucide.dev/" target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+                Lucide Icons
+              </a>
+            </p>
+          </div>
+          <p className={`text-[11px] leading-relaxed ${isDark ? 'text-slate-500/85' : 'text-slate-400'}`}>
+            <strong>Aviso legal:</strong> Pokédex Uno é um projeto pessoal não-oficial e sem fins lucrativos. Não é afiliado, endossado, patrocinado ou aprovado pela Nintendo, Creatures Inc., Game Freak ou The Pokémon Company. Pokémon e todos os nomes e marcas relacionados pertencem aos seus respetivos detentores.
           </p>
         </div>
       </footer>

@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="./public/pokeball.svg" alt="Personal Pokédex Logo" width="84" height="84" />
+<img src="./public/logo.svg" alt="Pokédex Uno Logo" width="84" height="84" />
 
-# Personal Pokédex — @FMota
+# Pokédex Uno — @FMota
 
-**A minha Pokédex pessoal interativa, rápida e 100% independente — com todos os jogos da DS, 3DS e Switch e formas regionais em cartões separados.**
+**A minha Pokédex pessoal não-oficial, rápida e 100% independente — com todos os jogos da DS, 3DS e Switch, formas regionais separadas e linhas de evolução interativas.**
 
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -146,8 +146,20 @@ npm run build
 
 ---
 
+## ⚖️ Aviso Legal & Créditos
+
+**Pokédex Uno** é um projeto pessoal **não-oficial** e sem fins lucrativos. Não é afiliado, endossado, patrocinado ou aprovado pela **Nintendo**, **Creatures Inc.**, **Game Freak** ou **The Pokémon Company**. Pokémon e todos os nomes, personagens e marcas relacionados são propriedade dos seus respetivos detentores.
+
+### Créditos & Fontes
+- **Dados e Sprites:** [PokéAPI](https://pokeapi.co/) (GraphQL v1beta2 + PokéAPI Sprites CDN)
+- **Referências externas:** [Pokémon Database](https://pokemondb.net/)
+- **Ícones:** [Lucide Icons](https://lucide.dev/)
+- **Stack:** [React](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Vite](https://vite.dev/), [Tailwind CSS](https://tailwindcss.com/) e [Vercel](https://vercel.com/)
+
+---
+
 <div align="center">
 
-Feito para manter a minha Pokédex pessoal sempre organizada · Dados via [PokéAPI](https://pokeapi.co/)
+Pokédex Uno · Projeto não-oficial feito por fãs
 
 </div>
