@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Heart, LockKeyhole, Mail, Sparkles } from 'lucide-react';
+import { Heart, LockKeyhole, Mail, Sparkles } from 'lucide-react';
 import { getSpriteUrl } from '../constants';
 import { snapshot } from '../hooks/usePokedexState';
 import { LANGUAGES, type LanguageCode } from '../i18n';
@@ -12,7 +12,6 @@ interface LoginPageProps {
   onGoogleSignIn: () => Promise<void>;
   onEmailSignIn: (email: string, password: string) => Promise<void>;
   onEmailSignUp: (email: string, password: string) => Promise<boolean>;
-  onContinueGuest: () => void;
 }
 
 function readableAuthError(error: unknown, language: LanguageCode) {
@@ -33,7 +32,6 @@ export function LoginPage({
   onGoogleSignIn,
   onEmailSignIn,
   onEmailSignUp,
-  onContinueGuest,
 }: LoginPageProps) {
   const copy = LOGIN_COPY[language];
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -137,10 +135,7 @@ export function LoginPage({
               {!cloudConfigured && <p className="mt-2 max-w-sm text-xs text-amber-200/80">{copy.localHint}</p>}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-              <button type="button" onClick={onContinueGuest} className="group inline-flex items-center gap-2 text-sm font-semibold text-slate-300 transition hover:text-white">
-                {copy.guest} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-              </button>
+            <div className="mt-8 flex flex-wrap items-center justify-end gap-4 border-t border-white/10 pt-5">
               <a href="https://github.com/sponsors/FPMota" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-pink-400/20 bg-pink-400/10 px-3 py-2 text-xs font-bold text-pink-200 transition hover:bg-pink-400/20">
                 <Heart className="h-3.5 w-3.5 fill-pink-400 text-pink-400" /> {copy.sponsor}
               </a>

@@ -56,6 +56,7 @@ export function usePokedexState() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!supabaseConfigured);
   const [cloudReady, setCloudReady] = useState(!supabaseConfigured);
+  const [cloudRetry, setCloudRetry] = useState(0);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'local' | 'loading' | 'synced' | 'error'>(
     supabaseConfigured ? 'loading' : 'local'
   );
@@ -110,6 +111,7 @@ export function usePokedexState() {
       return;
     }
     let active = true;
+    let stopRealtime = () => {};
     setCloudReady(false);
     setCloudSyncStatus('loading');
     void (async () => {
@@ -127,20 +129,39 @@ export function usePokedexState() {
       }
 
       if (data) {
-        const mergedCaught = new Set([...readJsonSet(STORAGE_KEYS.caught, snapshot.initialCaughtIds), ...(data.caught_ids ?? [])]);
-        const mergedShiny = new Set([...readJsonSet(STORAGE_KEYS.shiny, []), ...(data.shiny_ids ?? [])]);
-        const mergedNotes = { ...readJsonNotes(STORAGE_KEYS.notes), ...(data.notes ?? {}) } as Record<number, string>;
-        setCaughtIds(mergedCaught);
-        setShinyIds(mergedShiny);
-        setNotes(mergedNotes);
+        setCaughtIds(new Set((data.caught_ids ?? []).map(Number)));
+        setShinyIds(new Set((data.shiny_ids ?? []).map(Number)));
+        setNotes((data.notes ?? {}) as Record<number, string>);
       }
       setCloudReady(true);
       setCloudSyncStatus('synced');
+
+      const channel = client
+        .channel(`pokedex-state-${user.id}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'pokedex_state',
+          filter: `user_id=eq.${user.id}`,
+        }, (payload) => {
+          const row = payload.new as { user_id?: string; caught_ids?: number[]; shiny_ids?: number[]; notes?: Record<number, string> };
+          if (row.user_id !== user.id) return;
+          const remoteCaught = (row.caught_ids ?? []).map(Number);
+          const remoteShiny = (row.shiny_ids ?? []).map(Number);
+          setCaughtIds((current) => current.size === remoteCaught.length && remoteCaught.every((id) => current.has(id)) ? current : new Set(remoteCaught));
+          setShinyIds((current) => current.size === remoteShiny.length && remoteShiny.every((id) => current.has(id)) ? current : new Set(remoteShiny));
+          const remoteNotes = row.notes ?? {};
+          setNotes((current) => JSON.stringify(current) === JSON.stringify(remoteNotes) ? current : remoteNotes);
+          setCloudSyncStatus('synced');
+        })
+        .subscribe();
+      stopRealtime = () => { void client.removeChannel(channel); };
     })();
     return () => {
       active = false;
+      stopRealtime();
     };
-  }, [user]);
+  }, [user, cloudRetry]);
 
   useEffect(() => {
     if (!supabaseConfigured || !user || !cloudReady || cloudSyncStatus === 'error') return;
@@ -194,6 +215,11 @@ export function usePokedexState() {
     if (!client) return;
     const { error } = await client.auth.signOut();
     if (error) throw error;
+  }, []);
+
+  const retryCloudLoad = useCallback(() => {
+    setCloudReady(false);
+    setCloudRetry((current) => current + 1);
   }, []);
 
   useEffect(() => {
@@ -342,10 +368,12 @@ export function usePokedexState() {
     userEmail: user?.email ?? null,
     authReady,
     cloudSyncStatus,
+    cloudReady,
     cloudConfigured: supabaseConfigured,
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
     signOut,
+    retryCloudLoad,
   };
 }

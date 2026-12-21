@@ -32,19 +32,13 @@ export function App() {
     authReady,
     cloudConfigured,
     cloudSyncStatus,
+    cloudReady,
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
     signOut,
+    retryCloudLoad,
   } = usePokedexState();
-
-  const [guestMode, setGuestMode] = useState(() => {
-    try {
-      return localStorage.getItem('pokedex_guest_mode') === 'true';
-    } catch {
-      return false;
-    }
-  });
 
   const t = TRANSLATIONS[language];
 
@@ -66,32 +60,7 @@ export function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
   };
 
-  useEffect(() => {
-    if (!userEmail) return;
-    setGuestMode(false);
-    try {
-      localStorage.removeItem('pokedex_guest_mode');
-    } catch {
-      // Guest mode is an optional preference.
-    }
-  }, [userEmail]);
-
-  const continueAsGuest = () => {
-    setGuestMode(true);
-    try {
-      localStorage.setItem('pokedex_guest_mode', 'true');
-    } catch {
-      // The app still works for this session if storage is unavailable.
-    }
-  };
-
   const handleSignOut = () => {
-    setGuestMode(false);
-    try {
-      localStorage.removeItem('pokedex_guest_mode');
-    } catch {
-      // Ignore local storage errors.
-    }
     void signOut().catch((error: unknown) => {
       showToast(error instanceof Error ? error.message : 'Não foi possível terminar sessão.', 'error');
     });
@@ -196,7 +165,20 @@ export function App() {
     return <div className="flex min-h-screen items-center justify-center bg-[#080b14] text-sm font-medium text-slate-300">A preparar a tua Pokédex…</div>;
   }
 
-  if (!userEmail && !guestMode) {
+  if (userEmail && !cloudReady) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#080b14] px-5 text-center text-slate-200">
+        {cloudSyncStatus === 'error' ? (
+          <>
+            <p className="max-w-md text-sm">Could not load your cloud Pokédex. Check the Supabase table and connection, then try again.</p>
+            <button type="button" onClick={retryCloudLoad} className="rounded-xl bg-rose-500 px-5 py-3 text-sm font-bold text-white hover:bg-rose-600">Retry cloud sync</button>
+          </>
+        ) : <p className="text-sm font-medium">Loading your cloud Pokédex…</p>}
+      </div>
+    );
+  }
+
+  if (!userEmail) {
     return (
       <LoginPage
         language={language}
@@ -205,7 +187,6 @@ export function App() {
         onGoogleSignIn={signInWithGoogle}
         onEmailSignIn={signInWithEmail}
         onEmailSignUp={signUpWithEmail}
-        onContinueGuest={continueAsGuest}
       />
     );
   }

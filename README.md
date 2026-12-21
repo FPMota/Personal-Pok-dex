@@ -29,7 +29,7 @@ Este repositório é público de propósito: funciona como **ferramenta pessoal 
 ### O que faz?
 - **1.081 cartões independentes:** todas as **1.025 espécies** da National Dex + **56 formas regionais** (*Alola*, *Galar*, *Hisui* e *Paldea*) como cartões separados (por exemplo, **Growlithe** e **Growlithe (Hisui)** têm estado, sprite, tipos e stats próprios).
 - **Todos os jogos da DS, 3DS e Switch:** filtros rápidos agrupados por consola.
-- **100% independente:** todo o progresso fica guardado localmente em `localStorage`, com **Exportar / Importar Backup JSON** e opção de repor o estado inicial.
+- **Sincronização cloud obrigatória:** entra com Google ou email para guardar capturas, shinies e notas no Supabase e sincronizar alterações entre dispositivos. Mantém exportação e importação de backup JSON.
 - **Vista limpa:** alterna rapidamente entre **Compacta** e **Grelha**.
 
 ---
@@ -49,15 +49,16 @@ Este repositório é público de propósito: funciona como **ferramenta pessoal 
 
 ## ☁️ Sincronização com Supabase
 
-A app continua a funcionar sem conta e guarda o progresso localmente. Para sincronizar entre dispositivos, configura o Supabase:
+A Pokédex requer uma conta para abrir. O progresso é guardado no Supabase e as alterações são transmitidas em tempo real aos dispositivos ligados à mesma conta. Configura o Supabase:
 
 1. Executa [`supabase/migrations/202612210001_pokedex_state.sql`](./supabase/migrations/202612210001_pokedex_state.sql) no SQL Editor do projeto Supabase.
-2. Em **Authentication → Providers**, ativa Google e configura as credenciais OAuth do Google. No Google Cloud, usa `https://<project-ref>.supabase.co/auth/v1/callback` como redirect URI.
-3. Em **Authentication → URL Configuration**, adiciona os URLs locais e de produção permitidos.
-4. Copia `.env.example` para `.env.local` e preenche `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (ou publishable key). Nunca uses a `service_role` key no frontend.
-5. Adiciona as mesmas variáveis ao ambiente de produção do alojamento e volta a fazer deploy.
+2. Executa [`supabase/migrations/202612210002_enable_pokedex_realtime.sql`](./supabase/migrations/202612210002_enable_pokedex_realtime.sql) para receber alterações em tempo real noutros dispositivos.
+3. Em **Authentication → Providers**, ativa Google e configura as credenciais OAuth do Google. No Google Cloud, usa `https://<project-ref>.supabase.co/auth/v1/callback` como redirect URI.
+4. Em **Authentication → URL Configuration**, adiciona os URLs locais e de produção permitidos.
+5. Copia `.env.example` para `.env.local` e preenche `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (ou publishable key). Nunca uses a `service_role` key no frontend.
+6. Adiciona as mesmas variáveis ao ambiente de produção do alojamento e volta a fazer deploy.
 
-Sem estas variáveis, **Entrar com Google** fica desativado e a Pokédex continua disponível em modo local.
+Sem estas variáveis, o login e o acesso à Pokédex ficam desativados até a sincronização cloud estar configurada.
 
 ---
 
@@ -92,7 +93,7 @@ Sem estas variáveis, **Entrar com Google** fica desativado e a Pokédex continu
 | **Ícones** | **Lucide React** | Iconografia vetorial leve e consistente. |
 | **Pipeline de Dados** | **Node.js ESM (`scripts/fetch-data.mjs`)** | Consulta a **PokéAPI GraphQL v1beta2** e gera um snapshot JSON estático com espécies, formas regionais, stats e Pokédex regionais. |
 | **Imagens** | **GitHub Raw CDN (PokéAPI Sprites)** | Sprites de alta qualidade carregados com `loading="lazy"`, `decoding="async"` e fallback automático. |
-| **Persistência** | **localStorage + Backup JSON** | Estado totalmente local no navegador com exportação e importação em JSON. |
+| **Persistência** | **Supabase + Backup JSON** | Progresso da conta sincronizado na cloud; localStorage mantém preferências e cache de sessão. |
 | **Alojamento** | **Vercel** | Deploy contínuo a cada commit na branch `main` via `vercel.json`. |
 
 ### Arquitetura de Dados
@@ -102,7 +103,8 @@ flowchart LR
     PA["PokéAPI GraphQL v1beta2\n(espécies, formas regionais, stats, dexes DS/3DS/Switch)"] --> Script["scripts/fetch-data.mjs"]
     Script --> Snap["src/data/pokedexSnapshot.json\n(snapshot estático rápido)"]
     Snap --> App["React App (Vite)"]
-    App <--> LS["localStorage\n(capturas, shinies, notas, tema)"]
+    App <--> SB["Supabase\n(capturas, shinies, notas)"]
+    App <--> LS["localStorage\n(preferências e cache)"]
     App <--> JSON["Exportar / Importar\nBackup JSON"]
 ```
 
