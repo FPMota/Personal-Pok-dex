@@ -112,7 +112,7 @@ export function PokemonModal({
           .filter((x): x is PokemonEntry => x !== null)
       )
       .filter((stage) => stage.length > 0)
-      .map((stage, index) => ({ stage, condition: index === 0 ? '' : stage.map((entry) => conditions[String(entry)]).filter(Boolean).join(' / ') }));
+      .map((stage, index) => ({ stage, condition: index === 0 ? '' : stage.map((entry) => conditions[String(entry.nationalId)]).filter(Boolean).join(' / ') }));
   }, [pokemon.evolutionChainId, pokemon.form]);
 
   return (

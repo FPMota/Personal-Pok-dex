@@ -125,6 +125,7 @@ async function fetchPokeApiGraphQL() {
         id
         pokemonspecies(order_by: { order: asc }) {
           id
+          name
           evolves_from_species_id
         }
       }
