@@ -67,6 +67,7 @@ export interface EvolutionVariant {
   formName?: string;
   spriteId?: number;
   stats?: PokemonStats;
+  types?: string[];
 }
 
 export interface GameDefinition {

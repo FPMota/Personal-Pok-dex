@@ -377,7 +377,8 @@ async function main() {
               spd: statValues['special-defense'] ?? 0,
               spe: statValues.speed ?? 0,
             } : undefined;
-            return { condition: parts.join(' · ') || 'condição especial', formName, spriteId, stats };
+            const types = formPokemon?.pokemontypes?.map((entry) => entry.type.name);
+            return { condition: parts.join(' · ') || 'condição especial', formName, spriteId, stats, types };
           });
           const groupedVariants = new Map();
           for (const variant of variants) {
@@ -397,7 +398,7 @@ async function main() {
             if (next.species.name === 'glaceon' && conditions.some((condition) => condition.includes('Ice Stone'))) {
               conditions = ['usar Ice Stone (ou subir de nível numa zona gelada em jogos antigos)'];
             }
-            return { condition: conditions.join(' ou '), formName: variant.formName, spriteId: variant.spriteId, stats: variant.stats };
+            return { condition: conditions.join(' ou '), formName: variant.formName, spriteId: variant.spriteId, stats: variant.stats, types: variant.types };
           });
           evolutionDetails.set(`${chain.id}:${next.species.name}`, compactVariants);
           visit(next);
