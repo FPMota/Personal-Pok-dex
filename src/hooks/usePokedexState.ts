@@ -93,7 +93,11 @@ export function usePokedexState() {
         setUser(data.session?.user ?? null);
       });
       const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
-        setUser(session?.user ?? null);
+        const nextUser = session?.user ?? null;
+        // Supabase may emit TOKEN_REFRESHED when a background tab becomes active.
+        // Keep the existing object for the same account so this does not restart
+        // the cloud load and replace the Pokédex with its loading screen.
+        setUser((currentUser) => currentUser?.id === nextUser?.id ? currentUser : nextUser);
         setAuthReady(true);
       });
       unsubscribe = () => listener.subscription.unsubscribe();
