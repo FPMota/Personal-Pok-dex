@@ -67,6 +67,13 @@ export interface Translations {
   disclaimerTitle: string;
   disclaimerBody: string;
   sponsor: string;
+  welcome: string;
+  settings: string;
+  signOut: string;
+  syncing: string;
+  synced: string;
+  syncError: string;
+  language: string;
   resetConfirm: string;
   toastExported: string;
   toastImported: (count: number) => string;
@@ -127,6 +134,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     disclaimerBody:
       'Pokédex Uno é um projeto pessoal não-oficial e sem fins lucrativos. Não é afiliado, endossado, patrocinado ou aprovado pela Nintendo, Creatures Inc., Game Freak ou The Pokémon Company. Pokémon e todos os nomes e marcas relacionados pertencem aos seus respetivos detentores.',
     sponsor: 'Apoiar no GitHub',
+    welcome: 'Bem-vindo', settings: 'Definições', signOut: 'Sair', syncing: 'A sincronizar…', synced: 'Sincronizado na cloud', syncError: 'Erro de sincronização', language: 'Idioma',
     resetConfirm: 'Queres repor os dados para o progresso inicial guardado no projeto?',
     toastExported: 'Backup JSON exportado!',
     toastImported: (c) => `Backup importado! ${c} Pokémon capturados.`,
@@ -190,6 +198,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     disclaimerBody:
       'Pokédex Uno é um projeto pessoal não-oficial e sem fins lucrativos. Não é afiliado, endossado, patrocinado ou aprovado pela Nintendo, Creatures Inc., Game Freak ou The Pokémon Company. Pokémon e todos os nomes e marcas relacionados pertencem aos seus respectivos detentores.',
     sponsor: 'Apoiar no GitHub',
+    welcome: 'Bem-vindo', settings: 'Configurações', signOut: 'Sair', syncing: 'Sincronizando…', synced: 'Sincronizado na nuvem', syncError: 'Erro de sincronização', language: 'Idioma',
     resetConfirm: 'Quer restaurar os dados para o progresso inicial salvo no projeto?',
     toastExported: 'Backup JSON exportado!',
     toastImported: (c) => `Backup importado! ${c} Pokémon capturados.`,
@@ -253,6 +262,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     disclaimerBody:
       'Pokédex Uno is an unofficial, non-commercial personal project. It is not affiliated with, endorsed, sponsored, or approved by Nintendo, Creatures Inc., Game Freak, or The Pokémon Company. Pokémon and all related names and trademarks belong to their respective owners.',
     sponsor: 'Sponsor on GitHub',
+    welcome: 'Welcome', settings: 'Settings', signOut: 'Sign out', syncing: 'Syncing…', synced: 'Cloud synced', syncError: 'Sync error', language: 'Language',
     resetConfirm: 'Reset your progress back to the initial snapshot?',
     toastExported: 'JSON backup exported!',
     toastImported: (c) => `Backup imported! ${c} Pokémon caught.`,
@@ -316,6 +326,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     disclaimerBody:
       'Pokédex Uno es un proyecto personal no oficial y sin fines de lucro. No está afiliado, respaldado, patrocinado ni aprobado por Nintendo, Creatures Inc., Game Freak ni The Pokémon Company. Pokémon y todas las marcas relacionadas pertenecen a sus respectivos propietarios.',
     sponsor: 'Patrocinar en GitHub',
+    welcome: 'Bienvenido', settings: 'Ajustes', signOut: 'Cerrar sesión', syncing: 'Sincronizando…', synced: 'Sincronizado en la nube', syncError: 'Error de sincronización', language: 'Idioma',
     resetConfirm: '¿Restablecer los datos al progreso inicial del proyecto?',
     toastExported: '¡Copia JSON exportada!',
     toastImported: (c) => `¡Copia importada! ${c} Pokémon capturados.`,
@@ -379,6 +390,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     disclaimerBody:
       'Pokédex Uno est un projet personnel non officiel et à but non lucratif. Il n’est affilié, approuvé, sponsorisé ou soutenu ni par Nintendo, ni par Creatures Inc., Game Freak ou The Pokémon Company. Pokémon et toutes les marques associées appartiennent à leurs propriétaires respectifs.',
     sponsor: 'Soutenir sur GitHub',
+    welcome: 'Bienvenue', settings: 'Paramètres', signOut: 'Se déconnecter', syncing: 'Synchronisation…', synced: 'Synchronisé dans le cloud', syncError: 'Erreur de synchronisation', language: 'Langue',
     resetConfirm: 'Réinitialiser la progression aux données initiales ?',
     toastExported: 'Sauvegarde JSON exportée !',
     toastImported: (c) => `Sauvegarde importée ! ${c} Pokémon capturés.`,
@@ -442,6 +454,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     disclaimerBody:
       'Pokédex Uno ist ein inoffizielles, nicht-kommerzielles Fan-Projekt und steht in keiner Verbindung zu Nintendo, Creatures Inc., Game Freak oder The Pokémon Company.',
     sponsor: 'Auf GitHub unterstützen',
+    welcome: 'Willkommen', settings: 'Einstellungen', signOut: 'Abmelden', syncing: 'Synchronisierung…', synced: 'Mit der Cloud synchronisiert', syncError: 'Synchronisierungsfehler', language: 'Sprache',
     resetConfirm: 'Fortschritt auf den Ausgangszustand zurücksetzen?',
     toastExported: 'JSON-Backup exportiert!',
     toastImported: (c) => `Backup importiert! ${c} Pokémon gefangen.`,
@@ -505,6 +518,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     disclaimerBody:
       'Pokédex Uno è un progetto personale non ufficiale e senza scopo di lucro. Non è affiliato, approvato o sponsorizzato da Nintendo, Creatures Inc., Game Freak o The Pokémon Company.',
     sponsor: 'Supporta su GitHub',
+    welcome: 'Benvenuto', settings: 'Impostazioni', signOut: 'Esci', syncing: 'Sincronizzazione…', synced: 'Sincronizzato nel cloud', syncError: 'Errore di sincronizzazione', language: 'Lingua',
     resetConfirm: 'Vuoi ripristinare i dati al progresso iniziale?',
     toastExported: 'Backup JSON esportato!',
     toastImported: (c) => `Backup importato! ${c} Pokémon catturati.`,

@@ -29,6 +29,7 @@ export function App() {
     exportBackup,
     importBackup,
     userEmail,
+    userName,
     authReady,
     cloudConfigured,
     cloudSyncStatus,
@@ -215,14 +216,9 @@ export function App() {
         }}
         onImport={handleImport}
         onReset={handleReset}
+        userName={userName}
         userEmail={userEmail}
-        cloudConfigured={cloudConfigured}
         cloudSyncStatus={cloudSyncStatus}
-        onGoogleSignIn={() => {
-          void signInWithGoogle().catch((error: unknown) => {
-            showToast(error instanceof Error ? error.message : 'Não foi possível iniciar sessão com Google.', 'error');
-          });
-        }}
         onSignOut={() => {
           handleSignOut();
         }}

@@ -366,6 +366,11 @@ export function usePokedexState() {
     exportBackup,
     importBackup,
     userEmail: user?.email ?? null,
+    userName: (user?.user_metadata?.full_name as string | undefined)
+      ?? (user?.user_metadata?.name as string | undefined)
+      ?? (user?.user_metadata?.preferred_username as string | undefined)
+      ?? user?.email?.split('@')[0]
+      ?? 'Trainer',
     authReady,
     cloudSyncStatus,
     cloudReady,
