@@ -84,7 +84,10 @@ export function PokemonModal({
   // Prefer matching regional form in the chain when viewing a regional form
   const evolutionStages = useMemo(() => {
     if (!pokemon.evolutionChainId) return [];
-    const rawStages = snapshot.evolutionChains[String(pokemon.evolutionChainId)];
+    const rawChain = snapshot.evolutionChains[String(pokemon.evolutionChainId)];
+    if (!rawChain) return [];
+    const rawStages: number[][] = Array.isArray(rawChain) ? rawChain as number[][] : rawChain.stages;
+    const conditions: Record<string, string> = Array.isArray(rawChain) ? {} : rawChain.conditions;
     if (!rawStages || rawStages.length <= 1) return [];
 
     const byNational = new Map<number, PokemonEntry[]>();
@@ -108,7 +111,8 @@ export function PokemonModal({
           })
           .filter((x): x is PokemonEntry => x !== null)
       )
-      .filter((stage) => stage.length > 0);
+      .filter((stage) => stage.length > 0)
+      .map((stage, index) => ({ stage, condition: index === 0 ? '' : stage.map((entry) => conditions[String(entry)]).filter(Boolean).join(' / ') }));
   }, [pokemon.evolutionChainId, pokemon.form]);
 
   return (
@@ -315,14 +319,13 @@ export function PokemonModal({
               {t.evolutionLine}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {evolutionStages.map((stage, stageIdx) => (
+              {evolutionStages.map(({ stage, condition }, stageIdx) => (
                 <React.Fragment key={`stage-${stageIdx}`}>
                   {stageIdx > 0 && (
-                    <ArrowRight
-                      className={`h-4 w-4 shrink-0 ${
-                        isDark ? 'text-slate-600' : 'text-slate-400'
-                      }`}
-                    />
+                    <div className="flex max-w-36 flex-col items-center gap-1 text-center">
+                      <ArrowRight className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
+                      {condition && <span className={`text-[10px] leading-tight ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{condition}</span>}
+                    </div>
                   )}
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     {stage.map((evo) => {

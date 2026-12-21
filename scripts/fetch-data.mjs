@@ -332,6 +332,43 @@ async function main() {
     expandedGameDexes[gameId] = out;
   }
 
+  // Fetch detailed evolution triggers from PokeAPI REST; GraphQL only provides parent species.
+  const evolutionDetails = new Map();
+  await Promise.all((apiData.evolutionChains ?? []).map(async (chain) => {
+    try {
+      const data = await fetchJson(`https://pokeapi.co/api/v2/evolution-chain/${chain.id}/`);
+      const visit = (node) => {
+        for (const next of node.evolves_to ?? []) {
+          const details = next.evolution_details?.[0] ?? {};
+          const parts = [];
+          if (details.min_level) parts.push(`Nível ${details.min_level}`);
+          if (details.item?.name) parts.push(`usar ${details.item.name.replaceAll('-', ' ')}`);
+          if (details.held_item?.name) parts.push(`segurar ${details.held_item.name.replaceAll('-', ' ')}`);
+          if (details.min_happiness) parts.push(`amizade ${details.min_happiness}+`);
+          if (details.min_affection) parts.push(`afeição ${details.min_affection}+`);
+          if (details.min_beauty) parts.push(`beleza ${details.min_beauty}+`);
+          if (details.time_of_day) parts.push(details.time_of_day === 'day' ? 'de dia' : details.time_of_day === 'night' ? 'de noite' : details.time_of_day);
+          if (details.location?.name) parts.push(`em ${details.location.name.replaceAll('-', ' ')}`);
+          if (details.known_move?.name) parts.push(`saber ${details.known_move.name.replaceAll('-', ' ')}`);
+          if (details.known_move_type?.name) parts.push(`saber um movimento ${details.known_move_type.name}`);
+          if (details.gender) parts.push(details.gender === 1 ? 'fêmea' : 'macho');
+          if (details.trigger?.name === 'trade') parts.push('troca');
+          if (details.trigger?.name === 'shed') parts.push('ter espaço na equipa e uma Poké Ball');
+          if (details.needs_overworld_rain) parts.push('com chuva');
+          if (details.turn_upside_down) parts.push('com a consola invertida');
+          if (details.relative_physical_stats === 1) parts.push('Ataque > Defesa');
+          if (details.relative_physical_stats === -1) parts.push('Ataque < Defesa');
+          if (details.relative_physical_stats === 0) parts.push('Ataque = Defesa');
+          evolutionDetails.set(`${chain.id}:${next.species.name}`, parts.join(' · ') || 'condição especial');
+          visit(next);
+        }
+      };
+      visit(data.chain);
+    } catch (error) {
+      console.warn(`Could not fetch evolution details for chain ${chain.id}:`, error.message);
+    }
+  }));
+
   // Build evolution stages per chain (e.g. [[1], [2], [3]] or [[133], [134, 135, ...]])
   const evolutionChains = {};
   for (const chain of apiData.evolutionChains ?? []) {
@@ -369,7 +406,12 @@ async function main() {
     }
 
     if (stages.length > 1) {
-      evolutionChains[chain.id] = stages;
+      const conditions = {};
+      for (const member of members) {
+        const condition = evolutionDetails.get(`${chain.id}:${member.name}`);
+        if (condition) conditions[member.id] = condition;
+      }
+      evolutionChains[chain.id] = { stages, conditions };
     }
   }
 

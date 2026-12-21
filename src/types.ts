@@ -58,7 +58,7 @@ export interface PokedexSnapshot {
   meta: SnapshotMeta;
   initialCaughtIds: number[];
   gameDexes: Record<Exclude<GameId, 'all'>, number[]>;
-  evolutionChains: Record<string, number[][]>;
+  evolutionChains: Record<string, { stages: number[][]; conditions: Record<string, string> }>;
   pokemon: PokemonEntry[];
 }
 
