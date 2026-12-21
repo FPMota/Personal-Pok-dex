@@ -54,6 +54,7 @@ export function usePokedexState() {
     readJsonNotes(STORAGE_KEYS.notes)
   );
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(!supabaseConfigured);
   const [cloudReady, setCloudReady] = useState(!supabaseConfigured);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'local' | 'loading' | 'synced' | 'error'>(
     supabaseConfigured ? 'loading' : 'local'
@@ -83,6 +84,7 @@ export function usePokedexState() {
       if (!active || !client) return;
       void client.auth.getSession().then(({ data, error }) => {
         if (!active) return;
+        setAuthReady(true);
         if (error) {
           setCloudSyncStatus('error');
           setCloudReady(true);
@@ -91,6 +93,7 @@ export function usePokedexState() {
       });
       const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
         setUser(session?.user ?? null);
+        setAuthReady(true);
       });
       unsubscribe = () => listener.subscription.unsubscribe();
     });
@@ -165,6 +168,25 @@ export function usePokedexState() {
       options: { redirectTo: window.location.origin },
     });
     if (error) throw error;
+  }, []);
+
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    const client = await getSupabaseClient();
+    if (!client) throw new Error('Configura o Supabase para ativar o login.');
+    const { error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+  }, []);
+
+  const signUpWithEmail = useCallback(async (email: string, password: string) => {
+    const client = await getSupabaseClient();
+    if (!client) throw new Error('Configura o Supabase para criar uma conta.');
+    const { data, error } = await client.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    if (error) throw error;
+    return !data.session;
   }, []);
 
   const signOut = useCallback(async () => {
@@ -318,9 +340,12 @@ export function usePokedexState() {
     exportBackup,
     importBackup,
     userEmail: user?.email ?? null,
+    authReady,
     cloudSyncStatus,
     cloudConfigured: supabaseConfigured,
     signInWithGoogle,
+    signInWithEmail,
+    signUpWithEmail,
     signOut,
   };
 }

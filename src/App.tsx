@@ -7,6 +7,7 @@ import { Header } from './components/Header';
 import { FilterBar } from './components/FilterBar';
 import { PokemonCard } from './components/PokemonCard';
 import { PokemonModal } from './components/PokemonModal';
+import { LoginPage } from './components/LoginPage';
 import type { GameId, PokemonEntry, StatusFilter, ViewMode } from './types';
 
 interface ToastState {
@@ -28,11 +29,22 @@ export function App() {
     exportBackup,
     importBackup,
     userEmail,
+    authReady,
     cloudConfigured,
     cloudSyncStatus,
     signInWithGoogle,
+    signInWithEmail,
+    signUpWithEmail,
     signOut,
   } = usePokedexState();
+
+  const [guestMode, setGuestMode] = useState(() => {
+    try {
+      return localStorage.getItem('pokedex_guest_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const t = TRANSLATIONS[language];
 
@@ -52,6 +64,37 @@ export function App() {
     setToast({ message, tone });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+  };
+
+  useEffect(() => {
+    if (!userEmail) return;
+    setGuestMode(false);
+    try {
+      localStorage.removeItem('pokedex_guest_mode');
+    } catch {
+      // Guest mode is an optional preference.
+    }
+  }, [userEmail]);
+
+  const continueAsGuest = () => {
+    setGuestMode(true);
+    try {
+      localStorage.setItem('pokedex_guest_mode', 'true');
+    } catch {
+      // The app still works for this session if storage is unavailable.
+    }
+  };
+
+  const handleSignOut = () => {
+    setGuestMode(false);
+    try {
+      localStorage.removeItem('pokedex_guest_mode');
+    } catch {
+      // Ignore local storage errors.
+    }
+    void signOut().catch((error: unknown) => {
+      showToast(error instanceof Error ? error.message : 'Não foi possível terminar sessão.', 'error');
+    });
   };
 
   // Keyboard shortcuts: "/" focuses search, "Escape" closes modal
@@ -149,6 +192,22 @@ export function App() {
     setTypeFilter('all');
   };
 
+  if (!authReady) {
+    return <div className="flex min-h-screen items-center justify-center bg-[#080b14] text-sm font-medium text-slate-300">A preparar a tua Pokédex…</div>;
+  }
+
+  if (!userEmail && !guestMode) {
+    return (
+      <LoginPage
+        cloudConfigured={cloudConfigured}
+        onGoogleSignIn={signInWithGoogle}
+        onEmailSignIn={signInWithEmail}
+        onEmailSignUp={signUpWithEmail}
+        onContinueGuest={continueAsGuest}
+      />
+    );
+  }
+
   return (
     <div
       className={`min-h-screen bg-pokedex-grid transition-colors duration-200 ${
@@ -182,9 +241,7 @@ export function App() {
           });
         }}
         onSignOut={() => {
-          void signOut().catch((error: unknown) => {
-            showToast(error instanceof Error ? error.message : 'Não foi possível terminar sessão.', 'error');
-          });
+          handleSignOut();
         }}
       />
 
