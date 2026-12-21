@@ -47,6 +47,18 @@ Este repositório é público de propósito: funciona como **ferramenta pessoal 
 - **Modal de Detalhes:** artwork oficial, etiqueta da forma regional, tipos, jogos onde o Pokémon aparece, barras de *Base Stats*, toggle de Capturado / Shiny, **notas pessoais** e link para a Bulbapedia.
 - **Indicador compacto de Shinies** no cabeçalho e alternância de **tema escuro/claro**.
 
+## ☁️ Sincronização com Supabase
+
+A app continua a funcionar sem conta e guarda o progresso localmente. Para sincronizar entre dispositivos, configura o Supabase:
+
+1. Executa [`supabase/migrations/202612210001_pokedex_state.sql`](./supabase/migrations/202612210001_pokedex_state.sql) no SQL Editor do projeto Supabase.
+2. Em **Authentication → Providers**, ativa Google e configura as credenciais OAuth do Google. No Google Cloud, usa `https://<project-ref>.supabase.co/auth/v1/callback` como redirect URI.
+3. Em **Authentication → URL Configuration**, adiciona os URLs locais e de produção permitidos.
+4. Copia `.env.example` para `.env.local` e preenche `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (ou publishable key). Nunca uses a `service_role` key no frontend.
+5. Adiciona as mesmas variáveis ao ambiente de produção do alojamento e volta a fazer deploy.
+
+Sem estas variáveis, **Entrar com Google** fica desativado e a Pokédex continua disponível em modo local.
+
 ---
 
 ## 🎮 Jogos Suportados (DS · 3DS · Switch)

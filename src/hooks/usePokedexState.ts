@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import snapshotData from '../data/pokedexSnapshot.json';
 import type { LanguageCode } from '../i18n';
 import type { PokedexSnapshot, UserBackup } from '../types';
+import { getSupabaseClient, supabaseConfigured } from '../lib/supabase';
+import type { User } from '@supabase/supabase-js';
 
 export const snapshot = snapshotData as PokedexSnapshot;
 
@@ -51,6 +53,11 @@ export function usePokedexState() {
   const [notes, setNotes] = useState<Record<number, string>>(() =>
     readJsonNotes(STORAGE_KEYS.notes)
   );
+  const [user, setUser] = useState<User | null>(null);
+  const [cloudReady, setCloudReady] = useState(!supabaseConfigured);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'local' | 'loading' | 'synced' | 'error'>(
+    supabaseConfigured ? 'loading' : 'local'
+  );
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.theme);
@@ -68,6 +75,104 @@ export function usePokedexState() {
     }
     return 'pt-PT';
   });
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe = () => {};
+    void getSupabaseClient().then((client) => {
+      if (!active || !client) return;
+      void client.auth.getSession().then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setCloudSyncStatus('error');
+          setCloudReady(true);
+        }
+        setUser(data.session?.user ?? null);
+      });
+      const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+        setUser(session?.user ?? null);
+      });
+      unsubscribe = () => listener.subscription.unsubscribe();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabaseConfigured || !user) {
+      setCloudReady(true);
+      setCloudSyncStatus('local');
+      return;
+    }
+    let active = true;
+    setCloudReady(false);
+    setCloudSyncStatus('loading');
+    void (async () => {
+      const client = await getSupabaseClient();
+      if (!client) return;
+      const { data, error } = await client
+        .from('pokedex_state')
+        .select('caught_ids, shiny_ids, notes')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (!active) return;
+      if (error) {
+        setCloudSyncStatus('error');
+        return;
+      }
+
+      if (data) {
+        const mergedCaught = new Set([...readJsonSet(STORAGE_KEYS.caught, snapshot.initialCaughtIds), ...(data.caught_ids ?? [])]);
+        const mergedShiny = new Set([...readJsonSet(STORAGE_KEYS.shiny, []), ...(data.shiny_ids ?? [])]);
+        const mergedNotes = { ...readJsonNotes(STORAGE_KEYS.notes), ...(data.notes ?? {}) } as Record<number, string>;
+        setCaughtIds(mergedCaught);
+        setShinyIds(mergedShiny);
+        setNotes(mergedNotes);
+      }
+      setCloudReady(true);
+      setCloudSyncStatus('synced');
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!supabaseConfigured || !user || !cloudReady || cloudSyncStatus === 'error') return;
+    const timer = window.setTimeout(async () => {
+      const client = await getSupabaseClient();
+      if (!client) return;
+      setCloudSyncStatus('loading');
+      const { error } = await client.from('pokedex_state').upsert({
+        user_id: user.id,
+        caught_ids: Array.from(caughtIds),
+        shiny_ids: Array.from(shinyIds),
+        notes,
+        updated_at: new Date().toISOString(),
+      });
+      setCloudSyncStatus(error ? 'error' : 'synced');
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [user, cloudReady, caughtIds, shinyIds, notes]);
+
+  const signInWithGoogle = useCallback(async () => {
+    const client = await getSupabaseClient();
+    if (!client) throw new Error('Configura o Supabase para ativar o login Google.');
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) throw error;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const client = await getSupabaseClient();
+    if (!client) return;
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -212,5 +317,10 @@ export function usePokedexState() {
     resetToSnapshot,
     exportBackup,
     importBackup,
+    userEmail: user?.email ?? null,
+    cloudSyncStatus,
+    cloudConfigured: supabaseConfigured,
+    signInWithGoogle,
+    signOut,
   };
 }

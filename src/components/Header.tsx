@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Download, Globe, Heart, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
+import { Download, Globe, Heart, LogIn, LogOut, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
 import { LANGUAGES, type LanguageCode, type Translations } from '../i18n';
 import type { GameDefinition } from '../types';
 import { snapshot } from '../hooks/usePokedexState';
@@ -19,6 +19,11 @@ interface HeaderProps {
   onExport: () => void;
   onImport: (file: File) => void;
   onReset: () => void;
+  userEmail: string | null;
+  cloudConfigured: boolean;
+  cloudSyncStatus: 'local' | 'loading' | 'synced' | 'error';
+  onGoogleSignIn: () => void;
+  onSignOut: () => void;
 }
 
 export function Header({
@@ -36,6 +41,11 @@ export function Header({
   onExport,
   onImport,
   onReset,
+  userEmail,
+  cloudConfigured,
+  cloudSyncStatus,
+  onGoogleSignIn,
+  onSignOut,
 }: HeaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pct = totalInView > 0 ? (caughtInView / totalInView) * 100 : 0;
@@ -75,6 +85,34 @@ export function Header({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {userEmail ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                title={`Sincronizado como ${userEmail}. Terminar sessão`}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold ring-1 ${isDark ? 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25 hover:bg-emerald-500/20' : 'bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100'}`}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="max-w-32 truncate">{userEmail}</span>
+                <span className="opacity-70">{cloudSyncStatus === 'loading' ? 'A sincronizar…' : cloudSyncStatus === 'error' ? 'Erro sync' : 'Sync'}</span>
+              </button>
+            ) : (
+              <>
+              <span className={`rounded-xl px-2 py-2 text-[10px] font-semibold ring-1 ${isDark ? 'text-slate-400 ring-slate-700/70' : 'text-slate-500 ring-slate-200'}`}>
+                Modo local
+              </span>
+              <button
+                type="button"
+                onClick={onGoogleSignIn}
+                disabled={!cloudConfigured}
+                title={cloudConfigured ? 'Entrar com Google e sincronizar o progresso' : 'Configura VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY para ativar'}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold ring-1 disabled:cursor-not-allowed disabled:opacity-50 ${isDark ? 'bg-slate-800/80 text-slate-200 ring-slate-700/80 hover:bg-slate-700' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'}`}
+              >
+                <LogIn className="h-3.5 w-3.5 text-sky-400" />
+                Entrar com Google
+              </button>
+              </>
+            )}
             <a
               href="https://github.com/sponsors/FPMota"
               target="_blank"

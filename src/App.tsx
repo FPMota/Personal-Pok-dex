@@ -27,6 +27,11 @@ export function App() {
     resetToSnapshot,
     exportBackup,
     importBackup,
+    userEmail,
+    cloudConfigured,
+    cloudSyncStatus,
+    signInWithGoogle,
+    signOut,
   } = usePokedexState();
 
   const t = TRANSLATIONS[language];
@@ -168,6 +173,19 @@ export function App() {
         }}
         onImport={handleImport}
         onReset={handleReset}
+        userEmail={userEmail}
+        cloudConfigured={cloudConfigured}
+        cloudSyncStatus={cloudSyncStatus}
+        onGoogleSignIn={() => {
+          void signInWithGoogle().catch((error: unknown) => {
+            showToast(error instanceof Error ? error.message : 'Não foi possível iniciar sessão com Google.', 'error');
+          });
+        }}
+        onSignOut={() => {
+          void signOut().catch((error: unknown) => {
+            showToast(error instanceof Error ? error.message : 'Não foi possível terminar sessão.', 'error');
+          });
+        }}
       />
 
       <FilterBar
