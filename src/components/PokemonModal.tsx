@@ -18,7 +18,7 @@ import {
 } from '../constants';
 import { snapshot } from '../hooks/usePokedexState';
 import type { Translations } from '../i18n';
-import type { PokemonEntry } from '../types';
+import type { EvolutionVariant, PokemonEntry } from '../types';
 
 interface PokemonModalProps {
   pokemon: PokemonEntry;
@@ -87,7 +87,7 @@ export function PokemonModal({
     const rawChain = snapshot.evolutionChains[String(pokemon.evolutionChainId)];
     if (!rawChain) return [];
     const rawStages: number[][] = Array.isArray(rawChain) ? rawChain as number[][] : rawChain.stages;
-    const conditions: Record<string, string> = Array.isArray(rawChain) ? {} : rawChain.conditions;
+    const conditions: Record<string, EvolutionVariant[]> = Array.isArray(rawChain) ? {} : rawChain.conditions;
     if (!rawStages || rawStages.length <= 1) return [];
 
     const byNational = new Map<number, PokemonEntry[]>();
@@ -112,7 +112,14 @@ export function PokemonModal({
           .filter((x): x is PokemonEntry => x !== null)
       )
       .filter((stage) => stage.length > 0)
-      .map((stage, index) => ({ stage, condition: index === 0 ? '' : stage.map((entry) => conditions[String(entry.nationalId)]).filter(Boolean).join(' / ') }));
+      .map((stage, index) => ({
+        stage: stage.flatMap((entry) => {
+          if (index === 0) return [{ entry, condition: '', formName: undefined, spriteId: undefined }];
+          const variants = conditions[String(entry.nationalId)];
+          if (!variants?.length) return [{ entry, condition: '', formName: undefined, spriteId: undefined }];
+          return variants.map((variant) => ({ entry, ...variant }));
+        }),
+      }));
   }, [pokemon.evolutionChainId, pokemon.form]);
 
   return (
@@ -319,19 +326,18 @@ export function PokemonModal({
               {t.evolutionLine}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {evolutionStages.map(({ stage, condition }, stageIdx) => (
+              {evolutionStages.map(({ stage }, stageIdx) => (
                 <React.Fragment key={`stage-${stageIdx}`}>
-                  {stageIdx > 0 && (
-                    <div className="flex max-w-36 flex-col items-center gap-1 text-center">
-                      <ArrowRight className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
-                      {condition && <span className={`text-[10px] leading-tight ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{condition}</span>}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {stage.map((evo) => {
+                  <div className={`flex items-center justify-center gap-2 ${stage.length > 2 ? 'flex-1 flex-wrap' : ''}`}>
+                    {stage.map(({ entry: evo, condition, formName, spriteId, stats }, variantIdx) => {
                       const isCurrent = evo.id === pokemon.id;
                       const isEvoCaught = caughtIds.has(evo.id);
                       return (
+                        <div key={`${evo.id}-${formName ?? variantIdx}`} className={`flex items-center gap-1 ${stage.length > 2 ? 'flex-col' : ''}`}>
+                        {stageIdx > 0 && <div className="flex max-w-24 flex-col items-center gap-1 text-center">
+                          <ArrowRight className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
+                          {condition && <span className={`text-[10px] leading-tight ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{condition}</span>}
+                        </div>}
                         <div
                           key={evo.id}
                           onClick={() => onSelectPokemon(evo)}
@@ -380,12 +386,12 @@ export function PokemonModal({
                           </button>
 
                           <img
-                            src={getSpriteUrl(evo.id, false)}
-                            alt={evo.name}
+                            src={getSpriteUrl(spriteId ?? evo.id, false)}
+                            alt={`${evo.name}${formName ? ` ${formName}` : ''}`}
                             loading="lazy"
                             onError={(e) => {
                               const target = e.currentTarget;
-                              const fallback = getFallbackSpriteUrl(evo.id, false);
+                              const fallback = getFallbackSpriteUrl(spriteId ?? evo.id, false);
                               if (target.src !== fallback) target.src = fallback;
                             }}
                             className={`h-14 w-14 object-contain transition-transform group-hover:scale-110 ${
@@ -400,8 +406,12 @@ export function PokemonModal({
                               isDark ? 'text-slate-200' : 'text-slate-800'
                             }`}
                           >
-                            {evo.name}
+                            {formName ? `${evo.name} · ${formName}` : evo.name}
                           </span>
+                          {stats && <div className={`mt-2 grid w-full grid-cols-2 gap-x-1 gap-y-0.5 border-t pt-1.5 text-[8px] font-mono ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-100 text-slate-500'}`}>
+                            {([['HP', stats.hp], ['ATK', stats.atk], ['DEF', stats.def], ['SpA', stats.spa], ['SpD', stats.spd], ['SPD', stats.spe]] as const).map(([label, value]) => <span key={label}>{label} {value}</span>)}
+                          </div>}
+                        </div>
                         </div>
                       );
                     })}

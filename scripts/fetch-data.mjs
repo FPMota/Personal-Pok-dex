@@ -340,27 +340,64 @@ async function main() {
       const data = await fetchJson(`https://pokeapi.co/api/v2/evolution-chain/${chain.id}/`);
       const visit = (node) => {
         for (const next of node.evolves_to ?? []) {
-          const details = next.evolution_details?.[0] ?? {};
-          const parts = [];
-          if (details.min_level) parts.push(`Nível ${details.min_level}`);
-          if (details.item?.name) parts.push(`usar ${details.item.name.replaceAll('-', ' ')}`);
-          if (details.held_item?.name) parts.push(`segurar ${details.held_item.name.replaceAll('-', ' ')}`);
-          if (details.min_happiness) parts.push(`amizade ${details.min_happiness}+`);
-          if (details.min_affection) parts.push(`afeição ${details.min_affection}+`);
-          if (details.min_beauty) parts.push(`beleza ${details.min_beauty}+`);
-          if (details.time_of_day) parts.push(details.time_of_day === 'day' ? 'de dia' : details.time_of_day === 'night' ? 'de noite' : details.time_of_day);
-          if (details.location?.name) parts.push(`em ${details.location.name.replaceAll('-', ' ')}`);
-          if (details.known_move?.name) parts.push(`saber ${details.known_move.name.replaceAll('-', ' ')}`);
-          if (details.known_move_type?.name) parts.push(`saber um movimento ${details.known_move_type.name}`);
-          if (details.gender) parts.push(details.gender === 1 ? 'fêmea' : 'macho');
-          if (details.trigger?.name === 'trade') parts.push('troca');
-          if (details.trigger?.name === 'shed') parts.push('ter espaço na equipa e uma Poké Ball');
-          if (details.needs_overworld_rain) parts.push('com chuva');
-          if (details.turn_upside_down) parts.push('com a consola invertida');
-          if (details.relative_physical_stats === 1) parts.push('Ataque > Defesa');
-          if (details.relative_physical_stats === -1) parts.push('Ataque < Defesa');
-          if (details.relative_physical_stats === 0) parts.push('Ataque = Defesa');
-          evolutionDetails.set(`${chain.id}:${next.species.name}`, parts.join(' · ') || 'condição especial');
+          const variants = (next.evolution_details ?? []).map((details) => {
+            const parts = [];
+            if (details.min_level) parts.push(`Nível ${details.min_level}`);
+            if (details.item?.name) parts.push(`usar ${details.item.name.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())}`);
+            if (details.held_item?.name) parts.push(`segurar ${details.held_item.name.replaceAll('-', ' ')}`);
+            if (details.min_happiness) parts.push(`amizade ${details.min_happiness}+`);
+            if (details.min_affection) parts.push(`afeição ${details.min_affection}+`);
+            if (details.min_beauty) parts.push(`beleza ${details.min_beauty}+`);
+            if (details.time_of_day) parts.push(details.time_of_day === 'day' ? 'de dia' : details.time_of_day === 'night' ? 'de noite' : details.time_of_day === 'dusk' ? 'ao anoitecer' : details.time_of_day);
+            if (details.location?.name) parts.push(`em ${details.location.name.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())}`);
+            if (details.known_move?.name) parts.push(`saber ${details.known_move.name.replaceAll('-', ' ')}`);
+            if (details.known_move_type?.name) parts.push(`saber um movimento ${details.known_move_type.name}`);
+            if (details.gender) parts.push(details.gender === 1 ? 'fêmea' : 'macho');
+            if (details.trigger?.name === 'trade') parts.push('troca');
+            if (details.trigger?.name === 'shed') parts.push('ter espaço na equipa e uma Poké Ball');
+            if (details.needs_overworld_rain) parts.push('com chuva');
+            if (details.turn_upside_down) parts.push('com a consola invertida');
+            if (details.relative_physical_stats === 1) parts.push('Ataque > Defesa');
+            if (details.relative_physical_stats === -1) parts.push('Ataque < Defesa');
+            if (details.relative_physical_stats === 0) parts.push('Ataque = Defesa');
+            if (details.required_pokemon_form?.name?.includes('own-tempo')) parts.push('Rockruff com Ritmo Próprio (Own Tempo)');
+            const formSlug = details.evolved_pokemon_form?.name;
+            const formPart = formSlug?.startsWith(`${next.species.name}-`) ? formSlug.slice(next.species.name.length + 1) : '';
+            const formName = formPart ? formPart.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ') + ' Form' : undefined;
+            const spriteId = details.evolved_pokemon_form?.url ? Number(details.evolved_pokemon_form.url.match(/pokemon-form\/(\d+)/)?.[1]) : undefined;
+            const formPokemon = formSlug && apiData.species.find((species) => species.name === next.species.name)?.pokemons.find((mon) => mon.name === formSlug);
+            const statValues = Object.fromEntries((formPokemon?.pokemonstats ?? []).map((stat) => [stat.stat.name, stat.base_stat]));
+            const stats = formPokemon ? {
+              hp: statValues.hp ?? 0,
+              atk: statValues.attack ?? 0,
+              def: statValues.defense ?? 0,
+              spa: statValues['special-attack'] ?? 0,
+              spd: statValues['special-defense'] ?? 0,
+              spe: statValues.speed ?? 0,
+            } : undefined;
+            return { condition: parts.join(' · ') || 'condição especial', formName, spriteId, stats };
+          });
+          const groupedVariants = new Map();
+          for (const variant of variants) {
+            const key = variant.formName ?? 'default';
+            const existing = groupedVariants.get(key);
+            if (existing) {
+              if (!existing.conditions.includes(variant.condition)) existing.conditions.push(variant.condition);
+            } else {
+              groupedVariants.set(key, { ...variant, conditions: [variant.condition] });
+            }
+          }
+          const compactVariants = Array.from(groupedVariants.values()).map((variant) => {
+            let conditions = variant.conditions;
+            if (next.species.name === 'leafeon' && conditions.some((condition) => condition.includes('Leaf Stone'))) {
+              conditions = ['usar Leaf Stone (ou subir de nível numa zona com musgo em jogos antigos)'];
+            }
+            if (next.species.name === 'glaceon' && conditions.some((condition) => condition.includes('Ice Stone'))) {
+              conditions = ['usar Ice Stone (ou subir de nível numa zona gelada em jogos antigos)'];
+            }
+            return { condition: conditions.join(' ou '), formName: variant.formName, spriteId: variant.spriteId, stats: variant.stats };
+          });
+          evolutionDetails.set(`${chain.id}:${next.species.name}`, compactVariants);
           visit(next);
         }
       };
@@ -409,8 +446,8 @@ async function main() {
     if (stages.length > 1) {
       const conditions = {};
       for (const member of members) {
-        const condition = evolutionDetails.get(`${chain.id}:${member.name}`);
-        if (condition) conditions[member.id] = condition;
+        const variants = evolutionDetails.get(`${chain.id}:${member.name}`);
+        if (variants?.length) conditions[member.id] = variants;
       }
       evolutionChains[chain.id] = { stages, conditions };
     }
