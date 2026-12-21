@@ -364,8 +364,10 @@ async function main() {
             const formSlug = details.evolved_pokemon_form?.name;
             const formPart = formSlug?.startsWith(`${next.species.name}-`) ? formSlug.slice(next.species.name.length + 1) : '';
             const formName = formPart ? formPart.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ') + ' Form' : undefined;
-            const spriteId = details.evolved_pokemon_form?.url ? Number(details.evolved_pokemon_form.url.match(/pokemon-form\/(\d+)/)?.[1]) : undefined;
             const formPokemon = formSlug && apiData.species.find((species) => species.name === next.species.name)?.pokemons.find((mon) => mon.name === formSlug);
+            // pokemon-form IDs can differ from sprite/Pokémon IDs (e.g. Lycanroc Dusk: 10311 vs 10152).
+            const formResourceId = details.evolved_pokemon_form?.url ? Number(details.evolved_pokemon_form.url.match(/pokemon-form\/(\d+)/)?.[1]) : undefined;
+            const spriteId = formPokemon?.id ?? formResourceId;
             const statValues = Object.fromEntries((formPokemon?.pokemonstats ?? []).map((stat) => [stat.stat.name, stat.base_stat]));
             const stats = formPokemon ? {
               hp: statValues.hp ?? 0,
