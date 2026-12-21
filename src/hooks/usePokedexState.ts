@@ -12,7 +12,7 @@ const STORAGE_KEYS = {
   shiny: 'fmota_pokedex_shiny_v2',
   notes: 'fmota_pokedex_notes_v2',
   theme: 'fmota_pokedex_theme_v1',
-  lang: 'fmota_pokedex_lang_v1',
+  lang: 'fmota_pokedex_lang_v2',
 };
 
 const VALID_LANGS: LanguageCode[] = ['pt-PT', 'pt-BR', 'en', 'es', 'fr', 'de', 'it'];
@@ -74,7 +74,7 @@ export function usePokedexState() {
     } catch {
       // ignore
     }
-    return 'pt-PT';
+    return 'en';
   });
 
   useEffect(() => {

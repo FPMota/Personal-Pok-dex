@@ -199,6 +199,8 @@ export function App() {
   if (!userEmail && !guestMode) {
     return (
       <LoginPage
+        language={language}
+        onLanguageChange={setLanguage}
         cloudConfigured={cloudConfigured}
         onGoogleSignIn={signInWithGoogle}
         onEmailSignIn={signInWithEmail}
