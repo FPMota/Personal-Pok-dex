@@ -330,15 +330,31 @@ async function main() {
     entriesBySpecies.set(s.id, speciesEntryIds);
   }
 
-  // Expand gameDexes so selecting a game shows both base and regional form cards in order
+  // Keep each game's official Pokédex count: one card per species, preferring the form native to that game.
+  const preferredFormByGame = {
+    sm: 'alola',
+    usum: 'alola',
+    swsh: 'galar',
+    pla: 'hisui',
+    sv: 'paldea',
+  };
   const expandedGameDexes = {};
   for (const [gameId, speciesIds] of Object.entries(gameDexMap)) {
     const out = [];
     for (const sid of speciesIds) {
       const entryIds = entriesBySpecies.get(sid);
-      if (entryIds) out.push(...entryIds);
+      if (!entryIds?.length) continue;
+      const candidates = entryIds.map((id) => pokemonList.find((entry) => entry.id === id)).filter(Boolean);
+      const preferredForm = preferredFormByGame[gameId];
+      const selected = (preferredForm && candidates.find((entry) => entry.form === preferredForm))
+        ?? candidates.find((entry) => entry.form === null)
+        ?? candidates[0];
+      if (selected) out.push(selected.id);
     }
     expandedGameDexes[gameId] = out;
+    if (out.length !== speciesIds.length) {
+      throw new Error(`Pokédex ${gameId} mismatch: expected ${speciesIds.length} species, built ${out.length} cards`);
+    }
   }
 
   // Fetch detailed evolution triggers from PokeAPI REST; GraphQL only provides parent species.
