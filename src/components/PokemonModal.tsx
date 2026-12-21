@@ -117,7 +117,12 @@ export function PokemonModal({
           if (index === 0) return [{ entry, condition: '', formName: undefined, spriteId: undefined }];
           const variants = conditions[String(entry.nationalId)];
           if (!variants?.length) return [{ entry, condition: '', formName: undefined, spriteId: undefined }];
-          return variants.map((variant) => ({ entry, ...variant }));
+          return variants.map((variant) => {
+            const formEntry = variant.formName
+              ? byNational.get(entry.nationalId)?.find((candidate) => candidate.formLabel === variant.formName)
+              : undefined;
+            return { entry: formEntry ?? entry, ...variant };
+          });
         }),
       }));
   }, [pokemon.evolutionChainId, pokemon.form]);

@@ -45,6 +45,12 @@ const REGIONAL_SUFFIX_LABELS = {
   paldea: 'Paldea',
 };
 
+const EVOLUTION_FORM_LABELS = {
+  'lycanroc-midday': 'Midday Form',
+  'lycanroc-midnight': 'Midnight Form',
+  'lycanroc-dusk': 'Dusk Form',
+};
+
 // Known initial caught overrides for species where regional forms were caught
 // instead of (or in addition to) the base form.
 const BASE_NOT_CAUGHT_SPECIES = new Set([20, 52, 58, 503]);
@@ -250,15 +256,16 @@ async function main() {
       };
     };
 
+    const defaultFormLabel = EVOLUTION_FORM_LABELS[defaultMon.name] ?? null;
     const baseEntry = {
       id: defaultMon.id,
       nationalId: s.id,
       speciesSlug: s.name,
       evolutionChainId: s.evolution_chain_id ?? null,
-      name: baseName,
+      name: defaultFormLabel ? `${baseName} (${defaultFormLabel})` : baseName,
       slug: defaultMon.name,
-      form: null,
-      formLabel: null,
+      form: defaultFormLabel ? defaultMon.name : null,
+      formLabel: defaultFormLabel,
       generation: s.generation_id,
       types: defaultMon.pokemontypes.map((t) => t.type.name),
       games,
@@ -286,12 +293,13 @@ async function main() {
       ) {
         return false;
       }
-      return Boolean(detectRegionalForm(p.name));
+      return Boolean(detectRegionalForm(p.name) || EVOLUTION_FORM_LABELS[p.name]);
     });
 
     for (const rMon of regionalMons) {
       const region = detectRegionalForm(rMon.name);
-      const label = formatVariantLabel(rMon.name, region);
+      const specialEvolutionForm = EVOLUTION_FORM_LABELS[rMon.name];
+      const label = specialEvolutionForm ?? formatVariantLabel(rMon.name, region);
       const formEntry = {
         id: rMon.id,
         nationalId: s.id,
@@ -299,7 +307,7 @@ async function main() {
         evolutionChainId: s.evolution_chain_id ?? null,
         name: `${baseName} (${label})`,
         slug: rMon.name,
-        form: region,
+        form: specialEvolutionForm ? rMon.name : region,
         formLabel: label,
         generation: s.generation_id,
         types: rMon.pokemontypes.map((t) => t.type.name),
