@@ -281,7 +281,7 @@ export function usePokedexState() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `fmota-pokedex-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `pokedex-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }, [caughtIds, shinyIds, notes]);

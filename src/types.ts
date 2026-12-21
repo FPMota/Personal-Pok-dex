@@ -50,7 +50,6 @@ export interface PokemonEntry {
 
 export interface SnapshotMeta {
   title: string;
-  owner: string;
   updatedAt: string;
 }
 

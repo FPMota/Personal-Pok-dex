@@ -484,7 +484,6 @@ async function main() {
   const snapshot = {
     meta: {
       title: 'Personal Pokédex',
-      owner: 'FMota',
       updatedAt: new Date().toISOString(),
     },
     initialCaughtIds: Array.from(nextCaughtIds).sort((a, b) => a - b),

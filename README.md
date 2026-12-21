@@ -2,7 +2,7 @@
 
 <img src="./public/logo.svg" alt="Pokédex Uno Logo" width="84" height="84" />
 
-# Pokédex Uno — @FMota
+# Pokédex Uno
 
 **A minha Pokédex pessoal não-oficial, rápida e 100% independente — com todos os jogos da DS, 3DS e Switch, formas regionais separadas e linhas de evolução interativas.**
 

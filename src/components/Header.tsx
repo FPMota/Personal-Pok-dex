@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { Download, Globe, Heart, LogIn, LogOut, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react';
 import { LANGUAGES, type LanguageCode, type Translations } from '../i18n';
 import type { GameDefinition } from '../types';
-import { snapshot } from '../hooks/usePokedexState';
 
 interface HeaderProps {
   activeGame: GameDefinition;
@@ -78,9 +77,6 @@ export function Header({
                   Uno
                 </span>
               </h1>
-              <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-400 ring-1 ring-rose-500/25">
-                @{snapshot.meta.owner}
-              </span>
             </div>
           </div>
 
