@@ -123,7 +123,9 @@ export function PokemonModal({
               : undefined;
             return { entry: formEntry ?? entry, ...variant };
           });
-        }),
+        }).filter((item, itemIndex, items) =>
+          items.findIndex((candidate) => candidate.entry.id === item.entry.id) === itemIndex
+        ),
       }));
   }, [pokemon.evolutionChainId, pokemon.form]);
 
@@ -334,7 +336,7 @@ export function PokemonModal({
               {evolutionStages.map(({ stage }, stageIdx) => (
                 <React.Fragment key={`stage-${stageIdx}`}>
                   <div className={`flex items-center justify-center gap-2 ${stage.length > 2 ? 'flex-1 flex-wrap' : ''}`}>
-                    {stage.map(({ entry: evo, condition, formName, spriteId, stats, types }, variantIdx) => {
+                    {stage.map(({ entry: evo, condition, formName, spriteId, types }, variantIdx) => {
                       const isCurrent = evo.id === pokemon.id;
                       const isEvoCaught = caughtIds.has(evo.id);
                       return (
@@ -420,9 +422,6 @@ export function PokemonModal({
                               return <span key={typeId} className="rounded-full px-1.5 py-0.5 text-[8px] font-bold" style={{ color: typeMeta.color, backgroundColor: typeMeta.bg }}>{typeMeta.label}</span>;
                             })}
                           </div>
-                          {stats && <div className={`mt-2 grid w-full grid-cols-2 gap-x-1 gap-y-0.5 border-t pt-1.5 text-[8px] font-mono ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-100 text-slate-500'}`}>
-                            {([['HP', stats.hp], ['ATK', stats.atk], ['DEF', stats.def], ['SpA', stats.spa], ['SpD', stats.spd], ['SPD', stats.spe]] as const).map(([label, value]) => <span key={label}>{label} {value}</span>)}
-                          </div>}
                         </div>
                         </div>
                       );
