@@ -194,7 +194,7 @@ export function App() {
 
   return (
     <div
-      className={`min-h-screen bg-pokedex-grid transition-colors duration-200 ${
+      className={`min-h-screen bg-pokedex-grid animate-aurora transition-colors duration-200 ${
         isDark ? 'bg-[#080c18] text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >

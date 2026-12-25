@@ -93,7 +93,7 @@ export const PokemonCard = React.memo(function PokemonCard({
         <div className="flex items-center gap-1">
           {shiny && (
             <span
-              title="Shiny registado"
+              title={t.shinyRegistered}
               className="animate-sparkle inline-flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400"
             >
               <Sparkles className="h-2.5 w-2.5" />

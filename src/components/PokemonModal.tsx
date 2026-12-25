@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Check,
   Crown,
-  ExternalLink,
   GitBranch,
   Sparkles,
   X,
@@ -78,10 +77,6 @@ export function PokemonModal({
     pokemon.stats.spe;
 
   const matchups = useMemo(() => getTypeMatchups(pokemon.types), [pokemon.types]);
-
-  const pokemonDbUrl = `https://pokemondb.net/pokedex/${encodeURIComponent(
-    pokemon.speciesSlug
-  )}`;
 
   // Resolve evolution stages to actual PokemonEntry objects
   // Prefer matching regional form in the chain when viewing a regional form
@@ -185,7 +180,7 @@ export function PokemonModal({
             {pokemon.name}
           </h2>
 
-          {/* Tiny regional dex games list right below the name */}
+          {/* Tiny regional dex games list right below the name (neutral dark gray) */}
           <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] leading-tight">
             <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>
               {t.regionalDex}
@@ -196,7 +191,11 @@ export function PokemonModal({
                 return (
                   <span
                     key={gId}
-                    className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${g.badgeBg} ${g.badgeText}`}
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${
+                      isDark
+                        ? 'bg-slate-800/80 text-slate-300 ring-1 ring-slate-700/70'
+                        : 'bg-slate-200/80 text-slate-700'
+                    }`}
                   >
                     {g.shortLabel}
                   </span>
@@ -256,20 +255,6 @@ export function PokemonModal({
             <Sparkles className="h-3.5 w-3.5" />
             {shiny ? t.shinyRegistered : t.markShiny}
           </button>
-
-          <a
-            href={pokemonDbUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ring-1 transition ${
-              isDark
-                ? 'bg-slate-800/80 text-slate-300 ring-slate-700 hover:text-white'
-                : 'bg-slate-100 text-slate-600 ring-slate-200 hover:text-slate-900'
-            }`}
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            PokémonDB
-          </a>
         </div>
 
         {/* Normal & Shiny Images AFTER buttons — no selected ring around Shiny */}
