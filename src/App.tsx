@@ -9,6 +9,7 @@ import { PokemonCard } from './components/PokemonCard';
 import { PokemonModal } from './components/PokemonModal';
 import { InstallAppBanner } from './components/InstallAppBanner';
 import { LoginPage } from './components/LoginPage';
+import { TeamsView } from './components/TeamsView';
 import type { GameId, PokemonEntry, StatusFilter, ViewMode } from './types';
 
 interface ToastState {
@@ -50,6 +51,7 @@ export function App() {
   const [genFilter, setGenFilter] = useState<number | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('compact');
+  const [activeTab, setActiveTab] = useState<'pokedex' | 'teams'>('pokedex');
   const [selectedPokemon, setSelectedPokemon] = useState<PokemonEntry | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -223,8 +225,14 @@ export function App() {
         onSignOut={() => {
           handleSignOut();
         }}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
       />
 
+      {activeTab === 'teams' ? (
+        <TeamsView theme={theme} />
+      ) : (
+        <>
       <FilterBar
         search={search}
         gameFilter={gameFilter}
@@ -291,6 +299,8 @@ export function App() {
           </div>
         )}
       </main>
+        </>
+      )}
 
       <footer
         className={`mt-10 border-t py-6 text-center text-xs ${

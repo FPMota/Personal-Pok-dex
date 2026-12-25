@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Globe, Heart, LogOut, Moon, RotateCcw, Settings, Sparkles, Sun, Upload } from 'lucide-react';
+import { Download, Globe, Heart, LogOut, Moon, RotateCcw, Settings, Sparkles, Sun, Upload, Users } from 'lucide-react';
 import { LANGUAGES, type LanguageCode, type Translations } from '../i18n';
 import type { GameDefinition } from '../types';
 
@@ -22,6 +22,8 @@ interface HeaderProps {
   userEmail: string;
   cloudSyncStatus: 'local' | 'loading' | 'synced' | 'error';
   onSignOut: () => void;
+  activeTab: 'pokedex' | 'teams';
+  onTabChange: (tab: 'pokedex' | 'teams') => void;
 }
 
 export function Header({
@@ -43,6 +45,8 @@ export function Header({
   userEmail,
   cloudSyncStatus,
   onSignOut,
+  activeTab,
+  onTabChange,
 }: HeaderProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -84,6 +88,20 @@ export function Header({
             <h1 className={`text-xl font-extrabold tracking-tight sm:text-2xl ${isDark ? 'text-white' : 'text-slate-900'}`}>
               Pokédex <span className="bg-gradient-to-r from-rose-400 to-orange-400 bg-clip-text text-transparent">Uno</span>
             </h1>
+            <button
+              type="button"
+              onClick={() => onTabChange(activeTab === 'teams' ? 'pokedex' : 'teams')}
+              className={`ml-1 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ring-1 transition cursor-pointer ${
+                activeTab === 'teams'
+                  ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white ring-rose-400/50 shadow-sm'
+                  : isDark
+                  ? 'bg-slate-800/80 text-slate-200 ring-slate-700/80 hover:bg-slate-700'
+                  : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100 shadow-sm'
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" />
+              Teams
+            </button>
           </div>
 
           <a
