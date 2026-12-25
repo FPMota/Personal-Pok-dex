@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
   ArrowUp,
   GripVertical,
   Plus,
@@ -413,6 +411,16 @@ export function TeamsView({ theme }: TeamsViewProps) {
               return (
                 <div
                   key={`slot-${slotIdx}-${p.id}`}
+                  draggable
+                  onDragStart={() => setSlotDragIdx(slotIdx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (slotDragIdx !== null && slotDragIdx !== slotIdx) {
+                      moveDraftSlot(slotDragIdx, slotIdx);
+                    }
+                    setSlotDragIdx(null);
+                  }}
+                  onDragEnd={() => setSlotDragIdx(null)}
                   onClick={() => {
                     setPickerSearch('');
                     setPickerOnlyGame(true);
@@ -426,7 +434,9 @@ export function TeamsView({ theme }: TeamsViewProps) {
                       setPickerTarget({ kind: 'team', slot: slotIdx });
                     }
                   }}
-                  className={`relative flex min-h-[146px] flex-col items-center justify-between rounded-2xl p-3 ring-1 transition cursor-pointer ${
+                  className={`relative flex min-h-[146px] flex-col items-center justify-between rounded-2xl p-3 ring-1 transition cursor-grab active:cursor-grabbing ${
+                    slotDragIdx === slotIdx ? 'opacity-50 scale-[0.97]' : ''
+                  } ${
                     isDark
                       ? 'bg-slate-950/60 ring-slate-700/80 hover:ring-rose-500/60'
                       : 'bg-slate-50 ring-slate-200 hover:ring-rose-400'
@@ -467,32 +477,6 @@ export function TeamsView({ theme }: TeamsViewProps) {
                     className="my-1 h-16 w-16 object-contain"
                   />
                   <div className="w-full truncate text-center text-xs font-bold">{p.name}</div>
-                  <div className="mt-1 flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={slotIdx === 0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        moveDraftSlot(slotIdx, slotIdx - 1);
-                      }}
-                      aria-label="Mover para a esquerda"
-                      className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-25 cursor-pointer"
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={slotIdx === 5}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        moveDraftSlot(slotIdx, slotIdx + 1);
-                      }}
-                      aria-label="Mover para a direita"
-                      className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-25 cursor-pointer"
-                    >
-                      <ArrowRight className="h-3 w-3" />
-                    </button>
-                  </div>
                 </div>
               );
             })}
@@ -847,29 +831,9 @@ export function TeamsView({ theme }: TeamsViewProps) {
                           />
                           <span className="mt-1 text-xs font-bold">{p.name}</span>
                         </button>
-                        <div className="mt-1 flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={slotIdx === 0}
-                            onClick={() => moveModalSlot(slotIdx, slotIdx - 1)}
-                            aria-label="Mover para a esquerda"
-                            className="rounded-lg bg-slate-800/80 p-1 text-slate-300 hover:bg-slate-700 disabled:opacity-25 cursor-pointer"
-                          >
-                            <ArrowLeft className="h-3 w-3" />
-                          </button>
-                          <span className="font-mono text-[10px] text-slate-500">
-                            #{slotIdx + 1}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={slotIdx === 5}
-                            onClick={() => moveModalSlot(slotIdx, slotIdx + 1)}
-                            aria-label="Mover para a direita"
-                            className="rounded-lg bg-slate-800/80 p-1 text-slate-300 hover:bg-slate-700 disabled:opacity-25 cursor-pointer"
-                          >
-                            <ArrowRight className="h-3 w-3" />
-                          </button>
-                        </div>
+                        <span className="mt-1 font-mono text-[10px] text-slate-500">
+                          #{slotIdx + 1}
+                        </span>
                       </>
                     ) : (
                       <button
