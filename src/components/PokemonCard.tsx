@@ -53,7 +53,7 @@ export const PokemonCard = React.memo(function PokemonCard({
           onToggleCaught(pokemon.id);
         }
       }}
-      className={`group relative flex flex-col items-center rounded-2xl transition-all duration-150 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+      className={`group relative flex flex-col items-center rounded-2xl transition-all duration-150 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-rose-500 active:scale-[0.95] ${
         compact ? 'p-2' : 'p-3'
       } ${
         caught
@@ -94,7 +94,7 @@ export const PokemonCard = React.memo(function PokemonCard({
           {shiny && (
             <span
               title="Shiny registado"
-              className="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400"
+              className="animate-sparkle inline-flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400"
             >
               <Sparkles className="h-2.5 w-2.5" />
             </span>
@@ -143,7 +143,7 @@ export const PokemonCard = React.memo(function PokemonCard({
 
         {caught && (
           <span
-            className={`absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-emerald-500 text-white shadow-md ring-2 ${
+            className={`animate-pop-check absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-emerald-500 text-white shadow-md ring-2 ${
               compact ? 'h-4 w-4' : 'h-5 w-5'
             } ${isDark ? 'ring-slate-900' : 'ring-white'}`}
           >

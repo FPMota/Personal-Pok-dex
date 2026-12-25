@@ -14,6 +14,7 @@ import {
   GENERATIONS,
   getFallbackSpriteUrl,
   getSpriteUrl,
+  getTypeMatchups,
   POKEMON_TYPES,
 } from '../constants';
 import { snapshot } from '../hooks/usePokedexState';
@@ -75,6 +76,8 @@ export function PokemonModal({
     pokemon.stats.spa +
     pokemon.stats.spd +
     pokemon.stats.spe;
+
+  const matchups = useMemo(() => getTypeMatchups(pokemon.types), [pokemon.types]);
 
   const pokemonDbUrl = `https://pokemondb.net/pokedex/${encodeURIComponent(
     pokemon.speciesSlug
@@ -293,7 +296,7 @@ export function PokemonModal({
                 const fallback = getFallbackSpriteUrl(pokemon.id, false);
                 if (normalSrc !== fallback) setNormalSrc(fallback);
               }}
-              className="mt-2 h-28 w-28 object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.4)] sm:h-32 sm:w-32"
+              className="animate-float-slow mt-2 h-28 w-28 object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.4)] sm:h-32 sm:w-32"
             />
           </div>
 
@@ -316,7 +319,7 @@ export function PokemonModal({
                 const fallback = getFallbackSpriteUrl(pokemon.id, true);
                 if (shinySrc !== fallback) setShinySrc(fallback);
               }}
-              className="mt-2 h-28 w-28 object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.4)] sm:h-32 sm:w-32"
+              className="animate-float-slow mt-2 h-28 w-28 object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.4)] sm:h-32 sm:w-32"
             />
           </div>
         </div>
@@ -462,13 +465,100 @@ export function PokemonModal({
                     }`}
                   >
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="animate-stat-bar h-full rounded-full transition-all duration-500"
                       style={{ width: `${width}%`, backgroundColor: color }}
                     />
                   </div>
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* Type Weaknesses / Resistances / Immunities */}
+        <div
+          className={`mt-4 rounded-2xl p-4 ring-1 ${
+            isDark ? 'bg-slate-900/70 ring-slate-800' : 'bg-slate-50 ring-slate-200'
+          }`}
+        >
+          <div className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+            {t.typeMatchups}
+          </div>
+          <div className="space-y-3">
+            {matchups.weaknesses.length > 0 && (
+              <div>
+                <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-400">
+                  {t.weaknesses}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {matchups.weaknesses.map(({ type, multiplier }) => {
+                    const meta = POKEMON_TYPES[type] ?? POKEMON_TYPES.normal;
+                    return (
+                      <span
+                        key={type}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-white/10"
+                        style={{ backgroundColor: meta.bg, color: meta.color }}
+                      >
+                        {t.types[type] ?? meta.label}
+                        <span className="rounded bg-black/30 px-1 font-mono text-[9px] text-rose-300">
+                          {multiplier}×
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {matchups.resistances.length > 0 && (
+              <div>
+                <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                  {t.resistances}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {matchups.resistances.map(({ type, multiplier }) => {
+                    const meta = POKEMON_TYPES[type] ?? POKEMON_TYPES.normal;
+                    return (
+                      <span
+                        key={type}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-white/10"
+                        style={{ backgroundColor: meta.bg, color: meta.color }}
+                      >
+                        {t.types[type] ?? meta.label}
+                        <span className="rounded bg-black/30 px-1 font-mono text-[9px] text-emerald-300">
+                          {multiplier === 0.25 ? '¼×' : '½×'}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {matchups.immunities.length > 0 && (
+              <div>
+                <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                  {t.immunities}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {matchups.immunities.map(({ type }) => {
+                    const meta = POKEMON_TYPES[type] ?? POKEMON_TYPES.normal;
+                    return (
+                      <span
+                        key={type}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-white/10"
+                        style={{ backgroundColor: meta.bg, color: meta.color }}
+                      >
+                        {t.types[type] ?? meta.label}
+                        <span className="rounded bg-black/30 px-1 font-mono text-[9px] text-sky-300">
+                          0×
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

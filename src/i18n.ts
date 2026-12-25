@@ -57,6 +57,10 @@ export interface Translations {
   transferOnly: string;
   baseStats: string;
   total: string;
+  typeMatchups: string;
+  weaknesses: string;
+  resistances: string;
+  immunities: string;
   mythical: string;
   legendary: string;
   viewDetails: string;
@@ -123,6 +127,10 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     transferOnly: 'apenas transferência / eventos',
     baseStats: 'Base Stats',
     total: 'Total',
+    typeMatchups: 'Fraquezas & Resistências',
+    weaknesses: 'Fraquezas (sofre mais dano)',
+    resistances: 'Resistências (sofre menos dano)',
+    immunities: 'Imunidades (0 dano)',
     mythical: 'Mítico',
     legendary: 'Lendário',
     viewDetails: 'Ver detalhes de',
@@ -187,6 +195,10 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     transferOnly: 'apenas transferência / eventos',
     baseStats: 'Base Stats',
     total: 'Total',
+    typeMatchups: 'Fraquezas & Resistências',
+    weaknesses: 'Fraquezas (sofre mais dano)',
+    resistances: 'Resistências (sofre menos dano)',
+    immunities: 'Imunidades (0 dano)',
     mythical: 'Mítico',
     legendary: 'Lendário',
     viewDetails: 'Ver detalhes de',
@@ -251,6 +263,10 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     transferOnly: 'transfer / events only',
     baseStats: 'Base Stats',
     total: 'Total',
+    typeMatchups: 'Weaknesses & Resistances',
+    weaknesses: 'Weaknesses (takes more damage)',
+    resistances: 'Resistances (takes less damage)',
+    immunities: 'Immunities (0 damage)',
     mythical: 'Mythical',
     legendary: 'Legendary',
     viewDetails: 'View details for',
@@ -315,6 +331,10 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     transferOnly: 'solo transferencia / eventos',
     baseStats: 'Estadísticas Base',
     total: 'Total',
+    typeMatchups: 'Debilidades y Resistencias',
+    weaknesses: 'Debilidades (recibe más daño)',
+    resistances: 'Resistencias (recibe menos daño)',
+    immunities: 'Inmunidades (0 daño)',
     mythical: 'Singular',
     legendary: 'Legendario',
     viewDetails: 'Ver detalles de',
@@ -379,6 +399,10 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     transferOnly: 'transfert / événements uniquement',
     baseStats: 'Stats de Base',
     total: 'Total',
+    typeMatchups: 'Faiblesses & Résistances',
+    weaknesses: 'Faiblesses (dégâts augmentés)',
+    resistances: 'Résistances (dégâts réduits)',
+    immunities: 'Immunités (0 dégât)',
     mythical: 'Fabuleux',
     legendary: 'Légendaire',
     viewDetails: 'Voir les détails de',
@@ -443,6 +467,10 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     transferOnly: 'nur Transfer / Events',
     baseStats: 'Basiswerte',
     total: 'Gesamt',
+    typeMatchups: 'Schwächen & Resistenzen',
+    weaknesses: 'Schwächen (mehr Schaden)',
+    resistances: 'Resistenzen (weniger Schaden)',
+    immunities: 'Immunitäten (0 Schaden)',
     mythical: 'Mysteriös',
     legendary: 'Legendär',
     viewDetails: 'Details anzeigen für',
@@ -507,6 +535,10 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     transferOnly: 'solo trasferimento / eventi',
     baseStats: 'Statistiche Base',
     total: 'Totale',
+    typeMatchups: 'Debolezze & Resistenze',
+    weaknesses: 'Debolezze (subisce più danni)',
+    resistances: 'Resistenze (subisce meno danni)',
+    immunities: 'Immunità (0 danni)',
     mythical: 'Misterioso',
     legendary: 'Leggendario',
     viewDetails: 'Vedi dettagli di',

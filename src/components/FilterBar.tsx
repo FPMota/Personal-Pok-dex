@@ -129,8 +129,8 @@ export function FilterBar({
 
         {/* Controls Row */}
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Search Input */}
-          <div className="relative min-w-[200px] flex-1">
+          {/* Search Input (16px on mobile prevents iOS Safari auto-zoom) */}
+          <div className="relative w-full min-w-[180px] sm:flex-1">
             <Search
               className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${
                 isDark ? 'text-slate-400' : 'text-slate-500'
@@ -142,7 +142,7 @@ export function FilterBar({
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className={`w-full rounded-xl py-2 pl-9 pr-8 text-sm outline-none transition ring-1 ${
+              className={`w-full rounded-xl py-2 pl-9 pr-8 text-base sm:text-sm outline-none transition ring-1 ${
                 isDark
                   ? 'bg-slate-900/90 text-white placeholder:text-slate-500 ring-slate-700/80 focus:ring-rose-500/60'
                   : 'bg-white text-slate-900 placeholder:text-slate-400 ring-slate-200 focus:ring-rose-500/60'
