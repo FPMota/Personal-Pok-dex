@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Sparkles, Star, Users, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
+  Plus,
+  Save,
+  Search,
+  Sparkles,
+  Star,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import {
   formatDexNumber,
   GAMES,
@@ -8,37 +20,44 @@ import {
   POKEMON_TYPES,
 } from '../constants';
 import { snapshot } from '../hooks/usePokedexState';
+import { getSupabaseClient, supabaseConfigured } from '../lib/supabase';
 import type { GameId, PokemonEntry } from '../types';
 
-interface GameTeamData {
-  team: Array<number | null>; // always length 6
+export interface SavedTeamRecord {
+  id: string;
+  gameId: Exclude<GameId, 'all'>;
+  team: Array<number | null>;
   honorable: number[];
+  position: number;
 }
 
-type TeamsStore = Partial<Record<Exclude<GameId, 'all'>, GameTeamData>>;
-
-const TEAMS_STORAGE_KEY = 'pokedex_uno_teams_v1';
+const TEAMS_STORAGE_KEY = 'pokedex_uno_saved_teams_v2';
 const PLAYABLE_GAMES = GAMES.filter(
   (g): g is typeof g & { id: Exclude<GameId, 'all'> } => g.id !== 'all'
 );
 
-function createEmptyTeam(): GameTeamData {
-  return {
-    team: [null, null, null, null, null, null],
-    honorable: [],
-  };
+function emptySlots(): Array<number | null> {
+  return [null, null, null, null, null, null];
 }
 
-function readTeamsStore(): TeamsStore {
+function readLocalTeams(): SavedTeamRecord[] {
   try {
     const raw = localStorage.getItem(TEAMS_STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object') return parsed as TeamsStore;
+    if (Array.isArray(parsed)) return parsed as SavedTeamRecord[];
   } catch {
     // ignore storage errors
   }
-  return {};
+  return [];
+}
+
+function writeLocalTeams(list: SavedTeamRecord[]) {
+  try {
+    localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 interface TeamsViewProps {
@@ -47,77 +66,184 @@ interface TeamsViewProps {
 
 export function TeamsView({ theme }: TeamsViewProps) {
   const isDark = theme === 'dark';
+
   const [selectedGame, setSelectedGame] = useState<Exclude<GameId, 'all'>>('xy');
-  const [store, setStore] = useState<TeamsStore>(() => readTeamsStore());
+  const [draftTeam, setDraftTeam] = useState<Array<number | null>>(emptySlots);
+  const [draftHonorable, setDraftHonorable] = useState<number[]>([]);
+  const [savedTeams, setSavedTeams] = useState<SavedTeamRecord[]>(() => readLocalTeams());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [syncState, setSyncState] = useState<'idle' | 'saving' | 'saved' | 'local'>('idle');
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+
   const [pickerTarget, setPickerTarget] = useState<
     { kind: 'team'; slot: number } | { kind: 'honorable' } | null
   >(null);
   const [pickerSearch, setPickerSearch] = useState('');
   const [pickerOnlyGame, setPickerOnlyGame] = useState(true);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(store));
-    } catch {
-      // ignore storage errors
-    }
-  }, [store]);
-
   const pokemonById = useMemo(
     () => new Map(snapshot.pokemon.map((p) => [p.id, p])),
     []
   );
 
-  const currentData: GameTeamData = store[selectedGame] ?? createEmptyTeam();
   const activeGameDef =
     PLAYABLE_GAMES.find((g) => g.id === selectedGame) ?? PLAYABLE_GAMES[0];
 
-  const updateGameData = (
-    updater: (prev: GameTeamData) => GameTeamData
-  ) => {
-    setStore((prev) => {
-      const existing = prev[selectedGame] ?? createEmptyTeam();
-      return {
-        ...prev,
-        [selectedGame]: updater({
-          team: [...existing.team],
-          honorable: [...existing.honorable],
-        }),
-      };
-    });
+  // Load saved teams from Supabase on mount (falls back to localStorage if unavailable)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (!supabaseConfigured) return;
+      try {
+        const client = await getSupabaseClient();
+        if (!client) return;
+        const { data: userData } = await client.auth.getUser();
+        if (!userData.user) return;
+        const { data, error } = await client
+          .from('user_teams')
+          .select('id, game_id, team, honorable, position')
+          .eq('user_id', userData.user.id)
+          .order('position', { ascending: true });
+        if (!error && Array.isArray(data) && active) {
+          const loaded: SavedTeamRecord[] = data.map((row, idx) => ({
+            id: String(row.id),
+            gameId: row.game_id as Exclude<GameId, 'all'>,
+            team: Array.isArray(row.team) ? row.team.slice(0, 6) : emptySlots(),
+            honorable: Array.isArray(row.honorable) ? row.honorable : [],
+            position: typeof row.position === 'number' ? row.position : idx,
+          }));
+          setSavedTeams(loaded);
+          writeLocalTeams(loaded);
+        }
+      } catch {
+        // Table may not exist yet; keep local cache seamlessly
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistTeams = async (nextList: SavedTeamRecord[]) => {
+    const normalized = nextList.map((item, idx) => ({ ...item, position: idx }));
+    setSavedTeams(normalized);
+    writeLocalTeams(normalized);
+
+    if (!supabaseConfigured) {
+      setSyncState('local');
+      return;
+    }
+
+    setSyncState('saving');
+    try {
+      const client = await getSupabaseClient();
+      if (!client) {
+        setSyncState('local');
+        return;
+      }
+      const { data: userData } = await client.auth.getUser();
+      if (!userData.user) {
+        setSyncState('local');
+        return;
+      }
+      const userId = userData.user.id;
+      const rows = normalized.map((t) => ({
+        id: t.id,
+        user_id: userId,
+        game_id: t.gameId,
+        team: t.team,
+        honorable: t.honorable,
+        position: t.position,
+      }));
+      const { error } = await client.from('user_teams').upsert(rows, { onConflict: 'id' });
+      if (error) {
+        setSyncState('local');
+      } else {
+        setSyncState('saved');
+        setTimeout(() => setSyncState('idle'), 2000);
+      }
+    } catch {
+      setSyncState('local');
+    }
+  };
+
+  const handleSaveTeam = async () => {
+    const id =
+      editingId ??
+      (typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `team-${Date.now()}`);
+
+    const record: SavedTeamRecord = {
+      id,
+      gameId: selectedGame,
+      team: [...draftTeam],
+      honorable: [...draftHonorable],
+      position: savedTeams.length,
+    };
+
+    const exists = savedTeams.some((t) => t.id === id);
+    const nextList = exists
+      ? savedTeams.map((t) => (t.id === id ? record : t))
+      : [...savedTeams, record];
+
+    await persistTeams(nextList);
+    setEditingId(null);
+    setDraftTeam(emptySlots());
+    setDraftHonorable([]);
+  };
+
+  const handleDeleteTeam = async (id: string) => {
+    const nextList = savedTeams.filter((t) => t.id !== id);
+    setSavedTeams(nextList);
+    writeLocalTeams(nextList);
+    if (editingId === id) {
+      setEditingId(null);
+      setDraftTeam(emptySlots());
+      setDraftHonorable([]);
+    }
+    if (!supabaseConfigured) return;
+    try {
+      const client = await getSupabaseClient();
+      if (client) {
+        await client.from('user_teams').delete().eq('id', id);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleEditTeam = (record: SavedTeamRecord) => {
+    setEditingId(record.id);
+    setSelectedGame(record.gameId);
+    setDraftTeam([...record.team]);
+    setDraftHonorable([...record.honorable]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const moveTeam = async (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= savedTeams.length || fromIdx === toIdx) return;
+    const next = [...savedTeams];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    await persistTeams(next);
   };
 
   const handleSelectPokemon = (pokemon: PokemonEntry) => {
     if (!pickerTarget) return;
     if (pickerTarget.kind === 'team') {
-      updateGameData((d) => {
-        d.team[pickerTarget.slot] = pokemon.id;
-        return d;
+      setDraftTeam((prev) => {
+        const next = [...prev];
+        next[pickerTarget.slot] = pokemon.id;
+        return next;
       });
     } else {
-      updateGameData((d) => {
-        if (!d.honorable.includes(pokemon.id)) {
-          d.honorable.push(pokemon.id);
-        }
-        return d;
-      });
+      setDraftHonorable((prev) =>
+        prev.includes(pokemon.id) ? prev : [...prev, pokemon.id]
+      );
     }
     setPickerTarget(null);
     setPickerSearch('');
-  };
-
-  const handleRemoveTeamSlot = (slot: number) => {
-    updateGameData((d) => {
-      d.team[slot] = null;
-      return d;
-    });
-  };
-
-  const handleRemoveHonorable = (id: number) => {
-    updateGameData((d) => {
-      d.honorable = d.honorable.filter((x) => x !== id);
-      return d;
-    });
   };
 
   const pickerList = useMemo(() => {
@@ -140,11 +266,11 @@ export function TeamsView({ theme }: TeamsViewProps) {
       .slice(0, 120);
   }, [pickerOnlyGame, pickerSearch, selectedGame, pokemonById]);
 
-  const filledCount = currentData.team.filter((x) => x !== null).length;
+  const filledCount = draftTeam.filter((x) => x !== null).length;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-      {/* Header & Game Selector */}
+      {/* Editor Card */}
       <div
         className={`rounded-3xl p-5 ring-1 ${
           isDark
@@ -159,36 +285,45 @@ export function TeamsView({ theme }: TeamsViewProps) {
             </div>
             <div>
               <h2 className="text-lg font-extrabold tracking-tight">Teams</h2>
-              <p
-                className={`text-xs ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                Escolhe um jogo e monta a tua equipa de 6 + menções honrosas.
+              <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Escolhe um jogo, monta a equipa de 6 e guarda em baixo.
               </p>
             </div>
           </div>
 
-          <span
-            className={`rounded-full px-3 py-1 font-mono text-xs font-semibold ${activeGameDef.badgeBg} ${activeGameDef.badgeText}`}
-          >
-            {activeGameDef.console} · {filledCount}/6
-          </span>
+          <div className="flex items-center gap-2">
+            {syncState === 'saved' && (
+              <span className="text-[11px] font-semibold text-emerald-400">
+                Guardado na cloud
+              </span>
+            )}
+            {syncState === 'local' && (
+              <span className="text-[11px] font-semibold text-amber-400">
+                Guardado localmente
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleSaveTeam}
+              disabled={filledCount === 0 && draftHonorable.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-40 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {editingId ? 'Atualizar Team' : 'Guardar Team'}
+            </button>
+          </div>
         </div>
 
         {/* Game Pills */}
         <div className="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
           {PLAYABLE_GAMES.map((g) => {
             const active = selectedGame === g.id;
-            const gCount = (store[g.id]?.team ?? []).filter(
-              (x) => x !== null
-            ).length;
             return (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => setSelectedGame(g.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   active
                     ? `bg-gradient-to-r ${g.accent} text-white shadow-sm`
                     : isDark
@@ -197,212 +332,91 @@ export function TeamsView({ theme }: TeamsViewProps) {
                 }`}
               >
                 {g.shortLabel}
-                {gCount > 0 && (
-                  <span
-                    className={`rounded-full px-1.5 text-[10px] font-mono ${
-                      active ? 'bg-black/25 text-white' : 'bg-emerald-500/20 text-emerald-400'
-                    }`}
-                  >
-                    {gCount}
-                  </span>
-                )}
               </button>
             );
           })}
         </div>
-      </div>
 
-      {/* Main Team (6 Slots) */}
-      <section
-        className={`rounded-3xl p-5 ring-1 ${
-          isDark
-            ? 'bg-slate-900/70 ring-slate-800'
-            : 'bg-white ring-slate-200 shadow-sm'
-        }`}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        {/* 6 Team Slots */}
+        <div className="mt-5">
+          <div className="mb-3 flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-rose-400" />
-            <h3 className="text-sm font-bold uppercase tracking-wider">
-              {activeGameDef.label} — Team ({filledCount}/6)
+            <h3 className="text-xs font-bold uppercase tracking-wider">
+              {activeGameDef.label} ({filledCount}/6)
             </h3>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {currentData.team.map((pokemonId, slotIdx) => {
-            const p = pokemonId !== null ? pokemonById.get(pokemonId) : null;
-            if (!p) {
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {draftTeam.map((pokemonId, slotIdx) => {
+              const p = pokemonId !== null ? pokemonById.get(pokemonId) : null;
+              if (!p) {
+                return (
+                  <button
+                    key={`slot-${slotIdx}`}
+                    type="button"
+                    onClick={() => {
+                      setPickerSearch('');
+                      setPickerOnlyGame(true);
+                      setPickerTarget({ kind: 'team', slot: slotIdx });
+                    }}
+                    className={`flex min-h-[146px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-3 transition cursor-pointer ${
+                      isDark
+                        ? 'border-slate-700/80 bg-slate-950/40 text-slate-500 hover:border-rose-500/50 hover:text-rose-300'
+                        : 'border-slate-300 bg-slate-50 text-slate-400 hover:border-rose-400 hover:text-rose-500'
+                    }`}
+                  >
+                    <Plus className="h-6 w-6" />
+                    <span className="text-[11px] font-semibold">Slot {slotIdx + 1}</span>
+                  </button>
+                );
+              }
+
+              const primaryType = POKEMON_TYPES[p.types[0]] ?? POKEMON_TYPES.normal;
               return (
-                <button
-                  key={`slot-${slotIdx}`}
-                  type="button"
+                <div
+                  key={`slot-${slotIdx}-${p.id}`}
                   onClick={() => {
                     setPickerSearch('');
                     setPickerOnlyGame(true);
                     setPickerTarget({ kind: 'team', slot: slotIdx });
                   }}
-                  className={`flex min-h-[156px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-3 transition cursor-pointer ${
-                    isDark
-                      ? 'border-slate-700/80 bg-slate-950/40 text-slate-500 hover:border-rose-500/50 hover:text-rose-300'
-                      : 'border-slate-300 bg-slate-50 text-slate-400 hover:border-rose-400 hover:text-rose-500'
-                  }`}
-                >
-                  <Plus className="h-6 w-6" />
-                  <span className="text-[11px] font-semibold">
-                    Slot {slotIdx + 1}
-                  </span>
-                </button>
-              );
-            }
-
-            const primaryType = POKEMON_TYPES[p.types[0]] ?? POKEMON_TYPES.normal;
-            return (
-              <div
-                key={`slot-${slotIdx}-${p.id}`}
-                onClick={() => {
-                  setPickerSearch('');
-                  setPickerOnlyGame(true);
-                  setPickerTarget({ kind: 'team', slot: slotIdx });
-                }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setPickerTarget({ kind: 'team', slot: slotIdx });
-                  }
-                }}
-                className={`group relative flex min-h-[156px] flex-col items-center justify-between rounded-2xl p-3 ring-1 transition cursor-pointer ${
-                  isDark
-                    ? 'bg-slate-950/60 ring-slate-700/80 hover:ring-rose-500/60'
-                    : 'bg-slate-50 ring-slate-200 hover:ring-rose-400'
-                }`}
-                style={{
-                  backgroundImage: `radial-gradient(circle at 50% 35%, ${primaryType.color}24, transparent 70%)`,
-                }}
-              >
-                <div className="flex w-full items-center justify-between">
-                  <span className="font-mono text-[10px] font-semibold text-slate-400">
-                    {formatDexNumber(p.nationalId)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemoveTeamSlot(slotIdx);
-                    }}
-                    aria-label={`Remover ${p.name}`}
-                    className={`rounded-full p-1 transition cursor-pointer ${
-                      isDark
-                        ? 'text-slate-500 hover:bg-rose-500/20 hover:text-rose-300'
-                        : 'text-slate-400 hover:bg-rose-100 hover:text-rose-600'
-                    }`}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <img
-                  src={getSpriteUrl(p.id, false)}
-                  alt={p.name}
-                  loading="lazy"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    const fallback = getFallbackSpriteUrl(p.id, false);
-                    if (target.src !== fallback) target.src = fallback;
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPickerTarget({ kind: 'team', slot: slotIdx });
+                    }
                   }}
-                  className="my-1 h-20 w-20 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.35)]"
-                />
-
-                <div className="w-full text-center">
-                  <div className="truncate text-xs font-bold">{p.name}</div>
-                  <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
-                    {p.types.map((tk) => {
-                      const meta = POKEMON_TYPES[tk] ?? POKEMON_TYPES.normal;
-                      return (
-                        <span
-                          key={tk}
-                          className="rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase"
-                          style={{ backgroundColor: meta.bg, color: meta.color }}
-                        >
-                          {meta.label}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Honorable Mentions */}
-      <section
-        className={`rounded-3xl p-5 ring-1 ${
-          isDark
-            ? 'bg-slate-900/70 ring-slate-800'
-            : 'bg-white ring-slate-200 shadow-sm'
-        }`}
-      >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Star className="h-4 w-4 text-amber-400" />
-            <h3 className="text-sm font-bold uppercase tracking-wider">
-              Menções Honrosas ({currentData.honorable.length})
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPickerSearch('');
-              setPickerOnlyGame(true);
-              setPickerTarget({ kind: 'honorable' });
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-400 ring-1 ring-amber-500/30 transition hover:bg-amber-500/25 cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Adicionar
-          </button>
-        </div>
-
-        {currentData.honorable.length === 0 ? (
-          <div
-            className={`rounded-2xl border-2 border-dashed py-10 text-center text-xs ${
-              isDark
-                ? 'border-slate-800 text-slate-500'
-                : 'border-slate-200 text-slate-400'
-            }`}
-          >
-            Ainda não adicionaste menções honrosas para {activeGameDef.shortLabel}.
-          </div>
-        ) : (
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8">
-            {currentData.honorable.map((id) => {
-              const p = pokemonById.get(id);
-              if (!p) return null;
-              return (
-                <div
-                  key={`hm-${id}`}
-                  className={`relative flex flex-col items-center rounded-2xl p-2.5 ring-1 ${
+                  className={`relative flex min-h-[146px] flex-col items-center justify-between rounded-2xl p-3 ring-1 transition cursor-pointer ${
                     isDark
-                      ? 'bg-slate-950/60 ring-slate-800'
-                      : 'bg-slate-50 ring-slate-200'
+                      ? 'bg-slate-950/60 ring-slate-700/80 hover:ring-rose-500/60'
+                      : 'bg-slate-50 ring-slate-200 hover:ring-rose-400'
                   }`}
+                  style={{
+                    backgroundImage: `radial-gradient(circle at 50% 35%, ${primaryType.color}24, transparent 70%)`,
+                  }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveHonorable(id)}
-                    aria-label={`Remover ${p.name}`}
-                    className={`absolute right-1.5 top-1.5 rounded-full p-0.5 cursor-pointer ${
-                      isDark
-                        ? 'text-slate-500 hover:bg-rose-500/20 hover:text-rose-300'
-                        : 'text-slate-400 hover:bg-rose-100 hover:text-rose-600'
-                    }`}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
+                  <div className="flex w-full items-center justify-between">
+                    <span className="font-mono text-[10px] font-semibold text-slate-400">
+                      {formatDexNumber(p.nationalId)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDraftTeam((prev) => {
+                          const next = [...prev];
+                          next[slotIdx] = null;
+                          return next;
+                        });
+                      }}
+                      aria-label={`Remover ${p.name}`}
+                      className="rounded-full p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                   <img
                     src={getSpriteUrl(p.id, false)}
                     alt={p.name}
@@ -412,14 +426,243 @@ export function TeamsView({ theme }: TeamsViewProps) {
                       const fallback = getFallbackSpriteUrl(p.id, false);
                       if (target.src !== fallback) target.src = fallback;
                     }}
-                    className="h-14 w-14 object-contain"
+                    className="my-1 h-16 w-16 object-contain"
                   />
-                  <span className="mt-1 font-mono text-[9px] text-slate-400">
-                    {formatDexNumber(p.nationalId)}
-                  </span>
-                  <span className="w-full truncate text-center text-[10px] font-semibold">
-                    {p.name}
-                  </span>
+                  <div className="w-full truncate text-center text-xs font-bold">{p.name}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Honorable Mentions Draft */}
+        <div className="mt-5 border-t border-slate-500/15 pt-4">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Star className="h-4 w-4 text-amber-400" />
+              <h3 className="text-xs font-bold uppercase tracking-wider">
+                Menções Honrosas ({draftHonorable.length})
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setPickerSearch('');
+                setPickerOnlyGame(true);
+                setPickerTarget({ kind: 'honorable' });
+              }}
+              className="inline-flex items-center gap-1 rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-400 ring-1 ring-amber-500/30 hover:bg-amber-500/25 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Adicionar
+            </button>
+          </div>
+
+          {draftHonorable.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {draftHonorable.map((id) => {
+                const p = pokemonById.get(id);
+                if (!p) return null;
+                return (
+                  <div
+                    key={`hm-draft-${id}`}
+                    className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 ring-1 ${
+                      isDark ? 'bg-slate-950/60 ring-slate-800' : 'bg-slate-50 ring-slate-200'
+                    }`}
+                  >
+                    <img
+                      src={getSpriteUrl(p.id, false)}
+                      alt={p.name}
+                      className="h-8 w-8 object-contain"
+                    />
+                    <span className="text-xs font-semibold">{p.name}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftHonorable((prev) => prev.filter((x) => x !== id))
+                      }
+                      className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Saved Teams List (Drag & Drop Reorderable) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Teams Guardadas ({savedTeams.length}) · arrasta para ordenar
+          </h3>
+        </div>
+
+        {savedTeams.length === 0 ? (
+          <div
+            className={`rounded-3xl border-2 border-dashed py-12 text-center text-xs ${
+              isDark ? 'border-slate-800 text-slate-500' : 'border-slate-200 text-slate-400'
+            }`}
+          >
+            Ainda não guardaste nenhuma team. Monta uma em cima e clica em Guardar Team.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {savedTeams.map((record, idx) => {
+              const g = PLAYABLE_GAMES.find((x) => x.id === record.gameId) ?? PLAYABLE_GAMES[0];
+              return (
+                <div
+                  key={record.id}
+                  draggable
+                  onDragStart={() => setDragIndex(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragIndex !== null && dragIndex !== idx) {
+                      moveTeam(dragIndex, idx);
+                    }
+                    setDragIndex(null);
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                  className={`rounded-3xl p-4 ring-1 transition ${
+                    dragIndex === idx ? 'opacity-50 scale-[0.99]' : ''
+                  } ${
+                    isDark
+                      ? 'bg-slate-900/75 ring-slate-800 hover:ring-slate-700'
+                      : 'bg-white ring-slate-200 shadow-sm'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        title="Arrastar para reordenar"
+                        className="cursor-grab text-slate-500 active:cursor-grabbing"
+                      >
+                        <GripVertical className="h-4 w-4" />
+                      </span>
+                      <span className="font-mono text-xs font-bold text-slate-400">
+                        #{idx + 1}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${g.badgeBg} ${g.badgeText}`}
+                      >
+                        {g.label}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveTeam(idx, idx - 1)}
+                        disabled={idx === 0}
+                        aria-label="Mover para cima"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveTeam(idx, idx + 1)}
+                        disabled={idx === savedTeams.length - 1}
+                        aria-label="Mover para baixo"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEditTeam(record)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                          isDark
+                            ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTeam(record.id)}
+                        aria-label="Apagar team"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/20 hover:text-rose-400 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Team sprites */}
+                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    {record.team.map((pid, sIdx) => {
+                      const p = pid !== null ? pokemonById.get(pid) : null;
+                      if (!p) {
+                        return (
+                          <div
+                            key={`saved-${record.id}-${sIdx}`}
+                            className={`flex h-16 items-center justify-center rounded-xl text-[10px] ${
+                              isDark ? 'bg-slate-950/40 text-slate-600' : 'bg-slate-50 text-slate-300'
+                            }`}
+                          >
+                            Vazio
+                          </div>
+                        );
+                      }
+                      return (
+                        <div
+                          key={`saved-${record.id}-${sIdx}`}
+                          className={`flex flex-col items-center rounded-xl p-2 ${
+                            isDark ? 'bg-slate-950/55' : 'bg-slate-50'
+                          }`}
+                        >
+                          <img
+                            src={getSpriteUrl(p.id, false)}
+                            alt={p.name}
+                            loading="lazy"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              const fallback = getFallbackSpriteUrl(p.id, false);
+                              if (target.src !== fallback) target.src = fallback;
+                            }}
+                            className="h-12 w-12 object-contain"
+                          />
+                          <span className="mt-0.5 w-full truncate text-center text-[10px] font-semibold">
+                            {p.name}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Honorable Mentions */}
+                  {record.honorable.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-500/15 pt-2.5">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-amber-400">
+                        <Star className="h-3 w-3" />
+                        Honrosas:
+                      </span>
+                      {record.honorable.map((hid) => {
+                        const hp = pokemonById.get(hid);
+                        if (!hp) return null;
+                        return (
+                          <span
+                            key={`saved-hm-${record.id}-${hid}`}
+                            className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-medium ${
+                              isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            <img
+                              src={getSpriteUrl(hp.id, false)}
+                              alt={hp.name}
+                              className="h-5 w-5 object-contain"
+                            />
+                            {hp.name}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -444,7 +687,7 @@ export function TeamsView({ theme }: TeamsViewProps) {
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-base font-extrabold">
                 {pickerTarget.kind === 'team'
-                  ? `Escolher Pokémon — Slot ${pickerTarget.slot + 1}`
+                  ? `Escolher Pokémon (Slot ${pickerTarget.slot + 1})`
                   : 'Adicionar Menção Honrosa'}
               </h3>
               <button
