@@ -143,47 +143,17 @@ html.light .bg-pokedex-grid {
 }
 
 .animate-sparkle {
-  animation: sparkleTwinkle 2.4s ease-in-out infinite;
-}
-
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+  animation: sparkleTwinkle 650ms ease-out 1;
 }
 
 .animate-float-slow {
-  animation: floatSlow 3.6s ease-in-out infinite;
-}
-
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(200%);
-  }
+  /* Keep static to avoid continuous GPU/battery drain on mobile */
+  transform: none;
 }
 
 .progress-shimmer {
   position: relative;
   overflow: hidden;
-}
-
-.progress-shimmer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.32),
-    transparent
-  );
-  animation: shimmer 2.8s ease-in-out infinite;
 }
 
 @keyframes statBarIn {
@@ -230,30 +200,12 @@ html.light .bg-pokedex-grid {
   animation: badgePop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-@keyframes pulseSoft {
-  0%, 100% {
-    box-shadow: 0 8px 24px -8px rgba(244, 63, 94, 0.35);
-  }
-  50% {
-    box-shadow: 0 8px 28px -4px rgba(244, 63, 94, 0.55);
-  }
-}
-
 .animate-pulse-soft {
-  animation: pulseSoft 3.2s ease-in-out infinite;
-}
-
-@keyframes auroraDrift {
-  0%, 100% {
-    background-position: 0 0, 0% 50%, 100% 50%, 50% 100%;
-  }
-  50% {
-    background-position: 0 0, 12% 40%, 88% 60%, 50% 90%;
-  }
+  box-shadow: 0 8px 24px -8px rgba(244, 63, 94, 0.35);
 }
 
 .animate-aurora {
-  animation: auroraDrift 18s ease-in-out infinite;
+  /* Disabled continuous background-position repaint to prevent mobile overheating */
 }
 
 @media (prefers-reduced-motion: reduce) {
