@@ -7,6 +7,7 @@ import { Header } from './components/Header';
 import { FilterBar } from './components/FilterBar';
 import { PokemonCard } from './components/PokemonCard';
 import { PokemonModal } from './components/PokemonModal';
+import { InstallAppBanner } from './components/InstallAppBanner';
 import { LoginPage } from './components/LoginPage';
 import type { GameId, PokemonEntry, StatusFilter, ViewMode } from './types';
 
@@ -344,6 +345,8 @@ export function App() {
           onSelectPokemon={setSelectedPokemon}
         />
       )}
+
+      <InstallAppBanner theme={theme} />
 
       {toast && (
         <div

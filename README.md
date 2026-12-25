@@ -82,6 +82,13 @@ The hosted app already uses its Vercel environment configuration. To run your ow
 
 For production, add the same two variables in your hosting provider’s project settings and redeploy.
 
+## Install on Mobile (iPhone & Android)
+
+Pokédex Uno includes a web app manifest and dedicated PNG app icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) so it works like a standalone mobile app:
+
+- **iPhone / iPad (Safari):** Open [personal-pok-dex.vercel.app](https://personal-pok-dex.vercel.app/) → tap **Share** → **Add to Home Screen**.
+- **Android (Chrome):** Open [personal-pok-dex.vercel.app](https://personal-pok-dex.vercel.app/) → tap the **Install** banner (or menu `⋮` → **Add to Home screen** / **Install app**).
+
 ## Build
 
 ```bash
