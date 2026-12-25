@@ -64,6 +64,9 @@ export function PokemonModal({
   const shiny = shinyIds.has(pokemon.id);
   const isDark = theme === 'dark';
   const primaryType = POKEMON_TYPES[pokemon.types[0]] ?? POKEMON_TYPES.normal;
+  const secondaryType = pokemon.types[1]
+    ? POKEMON_TYPES[pokemon.types[1]] ?? primaryType
+    : primaryType;
   const genLabel =
     GENERATIONS.find((g) => g.id === pokemon.generation)?.label ??
     `Gen ${pokemon.generation}`;
@@ -138,6 +141,12 @@ export function PokemonModal({
             ? 'bg-[#0d1326] text-slate-100 ring-slate-700/80'
             : 'bg-white text-slate-900 ring-slate-200'
         }`}
+        style={{
+          backgroundImage: isDark
+            ? `radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px), radial-gradient(circle at 15% 10%, ${primaryType.color}2e, transparent 42%), radial-gradient(circle at 88% 92%, ${secondaryType.color}24, transparent 44%)`
+            : `radial-gradient(rgba(100, 116, 139, 0.08) 1px, transparent 1px), radial-gradient(circle at 15% 10%, ${primaryType.color}1c, transparent 42%), radial-gradient(circle at 88% 92%, ${secondaryType.color}18, transparent 44%)`,
+          backgroundSize: '22px 22px, 100% 100%, 100% 100%',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close */}
