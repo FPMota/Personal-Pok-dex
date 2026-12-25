@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   GripVertical,
   Plus,
@@ -71,7 +73,8 @@ export function TeamsView({ theme }: TeamsViewProps) {
   const [draftTeam, setDraftTeam] = useState<Array<number | null>>(emptySlots);
   const [draftHonorable, setDraftHonorable] = useState<number[]>([]);
   const [savedTeams, setSavedTeams] = useState<SavedTeamRecord[]>(() => readLocalTeams());
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingRecord, setEditingRecord] = useState<SavedTeamRecord | null>(null);
+  const [slotDragIdx, setSlotDragIdx] = useState<number | null>(null);
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'saved' | 'local'>('idle');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
@@ -169,10 +172,9 @@ export function TeamsView({ theme }: TeamsViewProps) {
 
   const handleSaveTeam = async () => {
     const id =
-      editingId ??
-      (typeof crypto !== 'undefined' && crypto.randomUUID
+      typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
-        : `team-${Date.now()}`);
+        : `team-${Date.now()}`;
 
     const record: SavedTeamRecord = {
       id,
@@ -182,25 +184,46 @@ export function TeamsView({ theme }: TeamsViewProps) {
       position: savedTeams.length,
     };
 
-    const exists = savedTeams.some((t) => t.id === id);
-    const nextList = exists
-      ? savedTeams.map((t) => (t.id === id ? record : t))
-      : [...savedTeams, record];
-
-    await persistTeams(nextList);
-    setEditingId(null);
+    await persistTeams([...savedTeams, record]);
     setDraftTeam(emptySlots());
     setDraftHonorable([]);
+  };
+
+  const handleSaveEditedModal = async () => {
+    if (!editingRecord) return;
+    const nextList = savedTeams.map((t) =>
+      t.id === editingRecord.id ? editingRecord : t
+    );
+    await persistTeams(nextList);
+    setEditingRecord(null);
+  };
+
+  const moveModalSlot = (fromIdx: number, toIdx: number) => {
+    if (!editingRecord || toIdx < 0 || toIdx >= 6 || fromIdx === toIdx) return;
+    const nextTeam = [...editingRecord.team];
+    const tmp = nextTeam[fromIdx];
+    nextTeam[fromIdx] = nextTeam[toIdx];
+    nextTeam[toIdx] = tmp;
+    setEditingRecord({ ...editingRecord, team: nextTeam });
+  };
+
+  const moveDraftSlot = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= 6 || fromIdx === toIdx) return;
+    setDraftTeam((prev) => {
+      const next = [...prev];
+      const tmp = next[fromIdx];
+      next[fromIdx] = next[toIdx];
+      next[toIdx] = tmp;
+      return next;
+    });
   };
 
   const handleDeleteTeam = async (id: string) => {
     const nextList = savedTeams.filter((t) => t.id !== id);
     setSavedTeams(nextList);
     writeLocalTeams(nextList);
-    if (editingId === id) {
-      setEditingId(null);
-      setDraftTeam(emptySlots());
-      setDraftHonorable([]);
+    if (editingRecord?.id === id) {
+      setEditingRecord(null);
     }
     if (!supabaseConfigured) return;
     try {
@@ -214,11 +237,13 @@ export function TeamsView({ theme }: TeamsViewProps) {
   };
 
   const handleEditTeam = (record: SavedTeamRecord) => {
-    setEditingId(record.id);
-    setSelectedGame(record.gameId);
-    setDraftTeam([...record.team]);
-    setDraftHonorable([...record.honorable]);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setEditingRecord({
+      id: record.id,
+      gameId: record.gameId,
+      team: [...record.team],
+      honorable: [...record.honorable],
+      position: record.position,
+    });
   };
 
   const moveTeam = async (fromIdx: number, toIdx: number) => {
@@ -231,7 +256,20 @@ export function TeamsView({ theme }: TeamsViewProps) {
 
   const handleSelectPokemon = (pokemon: PokemonEntry) => {
     if (!pickerTarget) return;
-    if (pickerTarget.kind === 'team') {
+    if (editingRecord) {
+      if (pickerTarget.kind === 'team') {
+        const nextTeam = [...editingRecord.team];
+        nextTeam[pickerTarget.slot] = pokemon.id;
+        setEditingRecord({ ...editingRecord, team: nextTeam });
+      } else {
+        setEditingRecord({
+          ...editingRecord,
+          honorable: editingRecord.honorable.includes(pokemon.id)
+            ? editingRecord.honorable
+            : [...editingRecord.honorable, pokemon.id],
+        });
+      }
+    } else if (pickerTarget.kind === 'team') {
       setDraftTeam((prev) => {
         const next = [...prev];
         next[pickerTarget.slot] = pokemon.id;
@@ -309,7 +347,7 @@ export function TeamsView({ theme }: TeamsViewProps) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-40 cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
-              {editingId ? 'Atualizar Team' : 'Guardar Team'}
+              Guardar Team
             </button>
           </div>
         </div>
@@ -429,6 +467,32 @@ export function TeamsView({ theme }: TeamsViewProps) {
                     className="my-1 h-16 w-16 object-contain"
                   />
                   <div className="w-full truncate text-center text-xs font-bold">{p.name}</div>
+                  <div className="mt-1 flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={slotIdx === 0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        moveDraftSlot(slotIdx, slotIdx - 1);
+                      }}
+                      aria-label="Mover para a esquerda"
+                      className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-25 cursor-pointer"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={slotIdx === 5}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        moveDraftSlot(slotIdx, slotIdx + 1);
+                      }}
+                      aria-label="Mover para a direita"
+                      className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-25 cursor-pointer"
+                    >
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -669,6 +733,242 @@ export function TeamsView({ theme }: TeamsViewProps) {
           </div>
         )}
       </section>
+
+      {/* Edit Team Modal */}
+      {editingRecord && !pickerTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          onClick={() => setEditingRecord(null)}
+        >
+          <div
+            className={`animate-modal-in relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-y-auto rounded-3xl p-5 sm:p-6 ring-1 shadow-2xl ${
+              isDark
+                ? 'bg-[#0d1326] text-slate-100 ring-slate-700/80'
+                : 'bg-white text-slate-900 ring-slate-200'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-extrabold">Editar Team</h3>
+              <button
+                type="button"
+                onClick={() => setEditingRecord(null)}
+                aria-label="Fechar"
+                className={`rounded-xl p-1.5 cursor-pointer ${
+                  isDark
+                    ? 'bg-slate-800 text-slate-300 hover:text-white'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Game selector inside modal */}
+            <div className="mb-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              {PLAYABLE_GAMES.map((g) => {
+                const active = editingRecord.gameId === g.id;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setEditingRecord({ ...editingRecord, gameId: g.id })}
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? `bg-gradient-to-r ${g.accent} text-white shadow-sm`
+                        : isDark
+                        ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {g.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Reorderable 6 slots */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {editingRecord.team.map((pid, slotIdx) => {
+                const p = pid !== null ? pokemonById.get(pid) : null;
+                return (
+                  <div
+                    key={`edit-slot-${slotIdx}`}
+                    draggable={Boolean(p)}
+                    onDragStart={() => setSlotDragIdx(slotIdx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (slotDragIdx !== null && slotDragIdx !== slotIdx) {
+                        moveModalSlot(slotDragIdx, slotIdx);
+                      }
+                      setSlotDragIdx(null);
+                    }}
+                    onDragEnd={() => setSlotDragIdx(null)}
+                    className={`relative flex min-h-[140px] flex-col items-center justify-between rounded-2xl p-3 ring-1 transition ${
+                      slotDragIdx === slotIdx ? 'opacity-50' : ''
+                    } ${
+                      isDark
+                        ? 'bg-slate-900/75 ring-slate-800'
+                        : 'bg-slate-50 ring-slate-200'
+                    }`}
+                  >
+                    {p ? (
+                      <>
+                        <div className="flex w-full items-center justify-between">
+                          <span className="font-mono text-[10px] text-slate-400">
+                            {formatDexNumber(p.nationalId)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextTeam = [...editingRecord.team];
+                              nextTeam[slotIdx] = null;
+                              setEditingRecord({ ...editingRecord, team: nextTeam });
+                            }}
+                            aria-label={`Remover ${p.name}`}
+                            className="rounded-full p-0.5 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300 cursor-pointer"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickerSearch('');
+                            setPickerOnlyGame(true);
+                            setPickerTarget({ kind: 'team', slot: slotIdx });
+                          }}
+                          className="flex flex-col items-center cursor-pointer"
+                        >
+                          <img
+                            src={getSpriteUrl(p.id, false)}
+                            alt={p.name}
+                            className="h-14 w-14 object-contain"
+                          />
+                          <span className="mt-1 text-xs font-bold">{p.name}</span>
+                        </button>
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={slotIdx === 0}
+                            onClick={() => moveModalSlot(slotIdx, slotIdx - 1)}
+                            aria-label="Mover para a esquerda"
+                            className="rounded-lg bg-slate-800/80 p-1 text-slate-300 hover:bg-slate-700 disabled:opacity-25 cursor-pointer"
+                          >
+                            <ArrowLeft className="h-3 w-3" />
+                          </button>
+                          <span className="font-mono text-[10px] text-slate-500">
+                            #{slotIdx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={slotIdx === 5}
+                            onClick={() => moveModalSlot(slotIdx, slotIdx + 1)}
+                            aria-label="Mover para a direita"
+                            className="rounded-lg bg-slate-800/80 p-1 text-slate-300 hover:bg-slate-700 disabled:opacity-25 cursor-pointer"
+                          >
+                            <ArrowRight className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPickerSearch('');
+                          setPickerOnlyGame(true);
+                          setPickerTarget({ kind: 'team', slot: slotIdx });
+                        }}
+                        className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-slate-500 hover:text-rose-400 cursor-pointer"
+                      >
+                        <Plus className="h-5 w-5" />
+                        <span className="text-[11px] font-semibold">Slot {slotIdx + 1}</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Honorable mentions inside modal */}
+            <div className="mt-4 border-t border-slate-500/15 pt-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
+                  <Star className="h-3.5 w-3.5" />
+                  Menções Honrosas ({editingRecord.honorable.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickerSearch('');
+                    setPickerOnlyGame(true);
+                    setPickerTarget({ kind: 'honorable' });
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-400 ring-1 ring-amber-500/30 cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" />
+                  Adicionar
+                </button>
+              </div>
+              {editingRecord.honorable.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {editingRecord.honorable.map((hid) => {
+                    const hp = pokemonById.get(hid);
+                    if (!hp) return null;
+                    return (
+                      <span
+                        key={`edit-hm-${hid}`}
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold ring-1 ${
+                          isDark ? 'bg-slate-900 ring-slate-800' : 'bg-slate-50 ring-slate-200'
+                        }`}
+                      >
+                        <img
+                          src={getSpriteUrl(hp.id, false)}
+                          alt={hp.name}
+                          className="h-6 w-6 object-contain"
+                        />
+                        {hp.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingRecord({
+                              ...editingRecord,
+                              honorable: editingRecord.honorable.filter((x) => x !== hid),
+                            })
+                          }
+                          className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingRecord(null)}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
+                  isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveEditedModal}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer hover:brightness-110"
+              >
+                <Save className="h-3.5 w-3.5" />
+                Guardar Alterações
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Pokemon Picker Modal */}
       {pickerTarget && (
