@@ -180,6 +180,11 @@ export function TeamsView({ theme }: TeamsViewProps) {
     [savedTeams]
   );
 
+  const skippedGameIds = useMemo(
+    () => new Set(savedTeams.filter(isSkippedTeam).map((t) => t.gameId)),
+    [savedTeams]
+  );
+
   // If the currently selected game already has a team, switch to the first available game
   useEffect(() => {
     if (usedGameIds.has(selectedGame)) {
@@ -413,15 +418,26 @@ export function TeamsView({ theme }: TeamsViewProps) {
           {PLAYABLE_GAMES.map((g) => {
             const active = selectedGame === g.id;
             const alreadyUsed = usedGameIds.has(g.id);
+            const isSkipped = skippedGameIds.has(g.id);
             return (
               <button
                 key={g.id}
                 type="button"
                 disabled={alreadyUsed}
-                title={alreadyUsed ? 'Já tens uma team guardada para este jogo' : g.label}
+                title={
+                  isSkipped
+                    ? 'Marcado como não vai ser jogado'
+                    : alreadyUsed
+                    ? 'Já tens uma team guardada para este jogo'
+                    : g.label
+                }
                 onClick={() => setSelectedGame(g.id)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  alreadyUsed
+                  isSkipped
+                    ? isDark
+                      ? 'bg-red-950/90 text-red-700 ring-1 ring-red-900/80 cursor-not-allowed line-through'
+                      : 'bg-red-200 text-red-900 ring-1 ring-red-400 cursor-not-allowed line-through'
+                    : alreadyUsed
                     ? isDark
                       ? 'bg-slate-900/50 text-slate-600 ring-1 ring-slate-800/80 cursor-not-allowed line-through'
                       : 'bg-slate-100 text-slate-400 ring-1 ring-slate-200 cursor-not-allowed line-through'
@@ -837,15 +853,26 @@ export function TeamsView({ theme }: TeamsViewProps) {
                 const takenByOther = savedTeams.some(
                   (t) => t.id !== editingRecord.id && t.gameId === g.id
                 );
+                const isSkipped = skippedGameIds.has(g.id);
                 return (
                   <button
                     key={g.id}
                     type="button"
                     disabled={takenByOther}
-                    title={takenByOther ? 'Já tens uma team guardada para este jogo' : g.label}
+                    title={
+                      isSkipped
+                        ? 'Marcado como não vai ser jogado'
+                        : takenByOther
+                        ? 'Já tens uma team guardada para este jogo'
+                        : g.label
+                    }
                     onClick={() => setEditingRecord({ ...editingRecord, gameId: g.id })}
                     className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      takenByOther
+                      isSkipped && takenByOther
+                        ? isDark
+                          ? 'bg-red-950/90 text-red-700 ring-1 ring-red-900/80 cursor-not-allowed line-through'
+                          : 'bg-red-200 text-red-900 ring-1 ring-red-400 cursor-not-allowed line-through'
+                        : takenByOther
                         ? isDark
                           ? 'bg-slate-900/50 text-slate-600 ring-1 ring-slate-800 cursor-not-allowed line-through'
                           : 'bg-slate-100 text-slate-400 cursor-not-allowed line-through'
