@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Ban,
   GripVertical,
   Plus,
   Save,
@@ -23,12 +24,18 @@ import { snapshot } from '../hooks/usePokedexState';
 import { getSupabaseClient, supabaseConfigured } from '../lib/supabase';
 import type { GameId, PokemonEntry } from '../types';
 
+const SKIPPED_MARKER = -1;
+
 export interface SavedTeamRecord {
   id: string;
   gameId: Exclude<GameId, 'all'>;
   team: Array<number | null>;
   honorable: number[];
   position: number;
+}
+
+function isSkippedTeam(record: SavedTeamRecord): boolean {
+  return record.honorable.length === 1 && record.honorable[0] === SKIPPED_MARKER;
 }
 
 const TEAMS_STORAGE_KEY = 'pokedex_uno_saved_teams_v2';
@@ -203,6 +210,24 @@ export function TeamsView({ theme }: TeamsViewProps) {
     setDraftHonorable([]);
   };
 
+  const handleMarkSkipped = async () => {
+    if (usedGameIds.has(selectedGame)) return;
+    const id =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `skip-${Date.now()}`;
+    const record: SavedTeamRecord = {
+      id,
+      gameId: selectedGame,
+      team: emptySlots(),
+      honorable: [SKIPPED_MARKER],
+      position: savedTeams.length,
+    };
+    await persistTeams([...savedTeams, record]);
+    setDraftTeam(emptySlots());
+    setDraftHonorable([]);
+  };
+
   const handleSaveEditedModal = async () => {
     if (!editingRecord) return;
     const nextList = savedTeams.map((t) =>
@@ -354,6 +379,19 @@ export function TeamsView({ theme }: TeamsViewProps) {
                 Guardado localmente
               </span>
             )}
+            <button
+              type="button"
+              onClick={handleMarkSkipped}
+              disabled={allGamesUsed || usedGameIds.has(selectedGame)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ring-1 transition disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${
+                isDark
+                  ? 'bg-slate-800/80 text-slate-300 ring-slate-700 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-600 ring-slate-200 hover:bg-slate-200'
+              }`}
+            >
+              <Ban className="h-3.5 w-3.5" />
+              Não vai ser jogado
+            </button>
             <button
               type="button"
               onClick={handleSaveTeam}
@@ -588,6 +626,7 @@ export function TeamsView({ theme }: TeamsViewProps) {
           <div className="space-y-3">
             {savedTeams.map((record, idx) => {
               const g = PLAYABLE_GAMES.find((x) => x.id === record.gameId) ?? PLAYABLE_GAMES[0];
+              const skipped = isSkippedTeam(record);
               return (
                 <div
                   key={record.id}
@@ -604,7 +643,11 @@ export function TeamsView({ theme }: TeamsViewProps) {
                   className={`rounded-3xl p-4 ring-1 transition ${
                     dragIndex === idx ? 'opacity-50 scale-[0.99]' : ''
                   } ${
-                    isDark
+                    skipped
+                      ? isDark
+                        ? 'bg-slate-900/40 ring-slate-800/70 opacity-75'
+                        : 'bg-slate-50 ring-slate-200/80 opacity-80'
+                      : isDark
                       ? 'bg-slate-900/75 ring-slate-800 hover:ring-slate-700'
                       : 'bg-white ring-slate-200 shadow-sm'
                   }`}
@@ -625,6 +668,12 @@ export function TeamsView({ theme }: TeamsViewProps) {
                       >
                         {g.label}
                       </span>
+                      {skipped && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-400">
+                          <Ban className="h-3 w-3" />
+                          Não vai ser jogado
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -646,17 +695,19 @@ export function TeamsView({ theme }: TeamsViewProps) {
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleEditTeam(record)}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
-                          isDark
-                            ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        Editar
-                      </button>
+                      {!skipped && (
+                        <button
+                          type="button"
+                          onClick={() => handleEditTeam(record)}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                            isDark
+                              ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          Editar
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleDeleteTeam(record.id)}
@@ -668,6 +719,8 @@ export function TeamsView({ theme }: TeamsViewProps) {
                     </div>
                   </div>
 
+                  {!skipped && (
+                    <>
                   {/* Team sprites */}
                   <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
                     {record.team.map((pid, sIdx) => {
@@ -737,6 +790,8 @@ export function TeamsView({ theme }: TeamsViewProps) {
                         );
                       })}
                     </div>
+                  )}
+                    </>
                   )}
                 </div>
               );
