@@ -168,7 +168,23 @@ export function TeamsView({ theme }: TeamsViewProps) {
     }
   };
 
+  const usedGameIds = useMemo(
+    () => new Set(savedTeams.map((t) => t.gameId)),
+    [savedTeams]
+  );
+
+  // If the currently selected game already has a team, switch to the first available game
+  useEffect(() => {
+    if (usedGameIds.has(selectedGame)) {
+      const nextAvailable = PLAYABLE_GAMES.find((g) => !usedGameIds.has(g.id));
+      if (nextAvailable) setSelectedGame(nextAvailable.id);
+    }
+  }, [usedGameIds, selectedGame]);
+
+  const allGamesUsed = usedGameIds.size >= PLAYABLE_GAMES.length;
+
   const handleSaveTeam = async () => {
+    if (usedGameIds.has(selectedGame)) return;
     const id =
       typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
@@ -341,8 +357,12 @@ export function TeamsView({ theme }: TeamsViewProps) {
             <button
               type="button"
               onClick={handleSaveTeam}
-              disabled={filledCount === 0 && draftHonorable.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-40 cursor-pointer"
+              disabled={
+                allGamesUsed ||
+                usedGameIds.has(selectedGame) ||
+                (filledCount === 0 && draftHonorable.length === 0)
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               <Save className="h-3.5 w-3.5" />
               Guardar Team
@@ -354,17 +374,24 @@ export function TeamsView({ theme }: TeamsViewProps) {
         <div className="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
           {PLAYABLE_GAMES.map((g) => {
             const active = selectedGame === g.id;
+            const alreadyUsed = usedGameIds.has(g.id);
             return (
               <button
                 key={g.id}
                 type="button"
+                disabled={alreadyUsed}
+                title={alreadyUsed ? 'Já tens uma team guardada para este jogo' : g.label}
                 onClick={() => setSelectedGame(g.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  active
-                    ? `bg-gradient-to-r ${g.accent} text-white shadow-sm`
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  alreadyUsed
+                    ? isDark
+                      ? 'bg-slate-900/50 text-slate-600 ring-1 ring-slate-800/80 cursor-not-allowed line-through'
+                      : 'bg-slate-100 text-slate-400 ring-1 ring-slate-200 cursor-not-allowed line-through'
+                    : active
+                    ? `bg-gradient-to-r ${g.accent} text-white shadow-sm cursor-pointer`
                     : isDark
-                    ? 'bg-slate-800/80 text-slate-300 ring-1 ring-slate-700/70 hover:bg-slate-700'
-                    : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-200'
+                    ? 'bg-slate-800/80 text-slate-300 ring-1 ring-slate-700/70 hover:bg-slate-700 cursor-pointer'
+                    : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-200 cursor-pointer'
                 }`}
               >
                 {g.shortLabel}
@@ -752,17 +779,26 @@ export function TeamsView({ theme }: TeamsViewProps) {
             <div className="mb-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
               {PLAYABLE_GAMES.map((g) => {
                 const active = editingRecord.gameId === g.id;
+                const takenByOther = savedTeams.some(
+                  (t) => t.id !== editingRecord.id && t.gameId === g.id
+                );
                 return (
                   <button
                     key={g.id}
                     type="button"
+                    disabled={takenByOther}
+                    title={takenByOther ? 'Já tens uma team guardada para este jogo' : g.label}
                     onClick={() => setEditingRecord({ ...editingRecord, gameId: g.id })}
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
-                      active
-                        ? `bg-gradient-to-r ${g.accent} text-white shadow-sm`
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      takenByOther
+                        ? isDark
+                          ? 'bg-slate-900/50 text-slate-600 ring-1 ring-slate-800 cursor-not-allowed line-through'
+                          : 'bg-slate-100 text-slate-400 cursor-not-allowed line-through'
+                        : active
+                        ? `bg-gradient-to-r ${g.accent} text-white shadow-sm cursor-pointer`
                         : isDark
-                        ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer'
                     }`}
                   >
                     {g.shortLabel}
